@@ -19,6 +19,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.143",
     "@ai-sdk/google": "^3.0.75",
+    "@ai-sdk/openai-compatible": "^2.0.96",
     "@ai-sdk/react": "^3.0.100",
     "@anthropic-ai/sdk": "^0.96.0",
     "@fal-ai/client": "^1.10.1",

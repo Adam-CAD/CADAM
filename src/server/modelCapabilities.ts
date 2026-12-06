@@ -2,11 +2,16 @@
 // imports so the choices it makes for each model can be unit-tested with
 // node:test (see modelCapabilities.test.ts).
 
-export type ChatProvider = 'anthropic' | 'google' | 'openrouter';
+export type ChatProvider = 'anthropic' | 'google' | 'openrouter' | 'custom';
 
 export function providerFor(modelId: string): ChatProvider {
   if (modelId.startsWith('anthropic/')) return 'anthropic';
   if (modelId.startsWith('google/')) return 'google';
+  // "custom/<model>" routes to the operator's own OpenAI-compatible endpoint
+  // (OPENAI_BASE_URL) — a self-hosted vLLM/llama.cpp server, a proxy, etc.
+  // Everything after the prefix is sent to that server as the model name,
+  // verbatim, so it must match what the server serves (see /v1/models).
+  if (modelId.startsWith('custom/')) return 'custom';
   return 'openrouter';
 }
 

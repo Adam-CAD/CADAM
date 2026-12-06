@@ -1,5 +1,6 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { chatTools, type AppUIMessage, type AppTools } from '@shared/chatAi';
 import { cleanAssistantText, getParametricText } from '@shared/parametricParts';
@@ -455,15 +456,31 @@ function normalizedAnthropicBaseURL(): string | undefined {
 
 type ChatProviders = {
   anthropic: () => AnthropicProvider;
+  custom: () => ReturnType<typeof createOpenAICompatible>;
   google: () => GoogleProvider;
   openrouter: () => ReturnType<typeof createOpenRouter>;
 };
 
 function createChatProviders(): ChatProviders {
   let anthropic: AnthropicProvider | undefined;
+  let custom: ReturnType<typeof createOpenAICompatible> | undefined;
   let google: GoogleProvider | undefined;
   let openrouter: ReturnType<typeof createOpenRouter> | undefined;
   return {
+    custom: () => {
+      if (!custom) {
+        // OpenAI-compatible server configured by the operator — typically a
+        // self-hosted vLLM/llama.cpp box. The API key is optional: keyless
+        // servers ignore (or reject) Authorization headers.
+        const apiKey = env('OPENAI_API_KEY').trim();
+        custom = createOpenAICompatible({
+          name: 'custom',
+          baseURL: requiredEnv('OPENAI_BASE_URL').trim().replace(/\/+$/, ''),
+          ...(apiKey ? { apiKey } : {}),
+        });
+      }
+      return custom;
+    },
     anthropic: () => {
       if (!anthropic) {
         const baseURL = normalizedAnthropicBaseURL();
@@ -495,7 +512,8 @@ function createChatProviders(): ChatProviders {
  *
  * Anthropic and Google are hit directly via their respective AI SDK providers.
  * Everything else (OpenAI, MoonshotAI, …) keeps going through OpenRouter so we
- * don't have to wire a dedicated provider per vendor.
+ * don't have to wire a dedicated provider per vendor — except `custom/` ids,
+ * which go to the operator's own OpenAI-compatible server (OPENAI_BASE_URL).
  */
 function buildChatModel(
   modelId: string,
@@ -564,6 +582,14 @@ function buildChatModel(
         },
       },
     };
+  }
+
+  if (modelId.startsWith('custom/')) {
+    // No provider options: reasoning for self-hosted models is the server's
+    // business — most reasoning-capable open models think by default and
+    // report reasoning separately.
+    const id = modelId.slice('custom/'.length);
+    return { model: providers.custom()(id) };
   }
 
   throw new Error(`Unsupported chat model ${modelId}`);
