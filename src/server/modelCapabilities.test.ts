@@ -164,5 +164,18 @@ describe('providerFor', () => {
     assert.equal(providerFor('google/gemini-4-hydrogen'), 'google');
     assert.equal(providerFor('openai/gpt-6.2-sol'), 'openrouter');
     assert.equal(providerFor('x-ai/grok-4.7'), 'openrouter');
+    assert.equal(providerFor('custom/exl3-wide'), 'custom');
+  });
+});
+
+describe('custom/ ids', () => {
+  it('keep forced tool choice and never force thinking on', () => {
+    assert.equal(supportsForcedToolChoice('custom/exl3-wide'), true);
+    assert.equal(thinkingEnabledFor('custom/exl3-wide'), false);
+    assert.equal(thinkingEnabledFor('custom/exl3-wide', true), true);
+    assert.deepEqual(buildStep('custom/exl3-wide'), {
+      forceBuildToolChoice: true,
+      disableThinkingForBuildStep: false,
+    });
   });
 });
