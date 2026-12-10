@@ -110,6 +110,21 @@ export const generateImageWithGemini = async (
 
 export type GptImageQuality = 'low' | 'medium' | 'high';
 
+/** References are filenames inside an already authorized conversation folder. */
+export function assertImageReferences(
+  images: unknown,
+): asserts images is string[] {
+  if (
+    !Array.isArray(images) ||
+    !images.every(
+      (image) =>
+        typeof image === 'string' && /^[a-z0-9_-]{1,255}$/i.test(image),
+    )
+  ) {
+    throw new Error('Invalid image reference');
+  }
+}
+
 export type GptImageModel = 'gpt-image-2.6-flare' | 'gpt-image-2.6-sunburst';
 
 export type GptImageResult = {
@@ -146,6 +161,7 @@ export const generateImageWithGptImage = async (
   imageModel: GptImageModel,
   quality: GptImageQuality,
 ): Promise<GptImageResult> => {
+  assertImageReferences(images);
   debugLog('Generating image with GPT Image via Responses API', {
     imageModel,
     userId,
@@ -260,6 +276,7 @@ export const generateImageWithGeminiMultiTurn = async (
   prompt: string,
   images: string[],
 ): Promise<Buffer> => {
+  assertImageReferences(images);
   debugLog('Generating image with Gemini Multi-Turn', {
     userId,
     conversationId,
@@ -357,6 +374,7 @@ export const generateImageWithFalFlux = async (
   promptText: string,
   images: string[],
 ) => {
+  assertImageReferences(images);
   ensureFalConfig();
   // Extract all available images for visual context, similar to how OpenAI processes them
   const contextImages: string[] = [];

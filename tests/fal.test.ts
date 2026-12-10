@@ -5,6 +5,11 @@ import { zipSync } from 'fflate';
 import { handleFalWebhookRequest } from '../src/server/falWebhook';
 import { handleMeshRequest } from '../src/server/mesh';
 import {
+  assertImageReferences,
+  generateImageWithFalFlux,
+} from '../src/server/imageGen';
+import { getServiceRoleSupabaseClient } from '../src/server/supabaseClient';
+import {
   fetchFalModel,
   InvalidFalOutput,
   readBounded,
@@ -45,6 +50,101 @@ test('a mesh request requires an owned conversation before billing or submission
   );
   assert.equal(result.status, 404);
   assert.deepEqual(paths, ['/auth/v1/user', '/rest/v1/conversations']);
+});
+
+test('reference meshes are scoped to the caller and conversation before billing', async () => {
+  const user = randomUUID();
+  const conversation = randomUUID();
+  const mesh = randomUUID();
+  const paths: string[] = [];
+  mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    assert.equal(url.hostname, 'storage.invalid');
+    paths.push(url.pathname);
+    if (url.pathname === '/auth/v1/user') {
+      return Response.json({ id: user, email: 'fixture@example.invalid' });
+    }
+    if (url.pathname === '/rest/v1/conversations') {
+      return Response.json([{ id: conversation }]);
+    }
+    assert.equal(url.pathname, '/rest/v1/meshes');
+    assert.equal(url.searchParams.get('id'), 'eq.' + mesh);
+    assert.equal(url.searchParams.get('user_id'), 'eq.' + user);
+    assert.equal(url.searchParams.get('conversation_id'), 'eq.' + conversation);
+    return Response.json([]);
+  });
+  const result = await handleMeshRequest(
+    new Request('https://callback.invalid/cadam/api/mesh', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer local-fixture' },
+      body: JSON.stringify({
+        conversationId: conversation,
+        mesh,
+        text: 'cube',
+      }),
+    }),
+  );
+  assert.equal(result.status, 404);
+  assert.deepEqual(paths, [
+    '/auth/v1/user',
+    '/rest/v1/conversations',
+    '/rest/v1/meshes',
+  ]);
+});
+
+test('image references remain flat conversation filenames before billing or Storage', async () => {
+  const user = randomUUID();
+  const conversation = randomUUID();
+  const image = randomUUID();
+  assertImageReferences([image, `preview-${image}`, 'preview-call_123']);
+  for (const reference of [
+    '../other',
+    'a/b',
+    '%2e%2e',
+    'image?x',
+    'image#x',
+    '',
+    null,
+  ]) {
+    assert.throws(
+      () => assertImageReferences([reference]),
+      /Invalid image reference/,
+    );
+  }
+  const paths: string[] = [];
+  mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    assert.equal(url.hostname, 'storage.invalid');
+    paths.push(url.pathname);
+    if (url.pathname === '/auth/v1/user') {
+      return Response.json({ id: user, email: 'fixture@example.invalid' });
+    }
+    assert.equal(url.pathname, '/rest/v1/conversations');
+    return Response.json([{ id: conversation }]);
+  });
+  const result = await handleMeshRequest(
+    new Request('https://callback.invalid/cadam/api/mesh', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer local-fixture' },
+      body: JSON.stringify({
+        conversationId: conversation,
+        images: ['../other'],
+      }),
+    }),
+  );
+  assert.equal(result.status, 400);
+  assert.deepEqual(paths, ['/auth/v1/user', '/rest/v1/conversations']);
+  await assert.rejects(
+    generateImageWithFalFlux(
+      getServiceRoleSupabaseClient(),
+      user,
+      conversation,
+      'cube',
+      ['../other'],
+    ),
+    /Invalid image reference/,
+  );
+  assert.equal(paths.length, 2);
 });
 
 function fixtureModel() {
