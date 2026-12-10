@@ -1,153 +1,73 @@
 import { useConversation } from '@/contexts/ConversationContext';
+import { sharedAssetData } from '@/hooks/sharedAssets';
 import { supabase } from '@/lib/supabase';
 import { loadSharedAsset } from '@/services/share';
 import type { SharedImage } from '@shared/share';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 
-export function useImageData(id: string) {
+function useImageQueries(ids: string[], pollOwnedImages: boolean) {
   const { conversation, share } = useConversation();
 
-  const dataQuery = useQuery({
-    queryKey: [
-      'imageData',
-      conversation.user_id,
-      conversation.id,
-      id,
-      ...(share ? [share.key] : []),
-    ],
-    queryFn: async () => {
-      if (share) {
-        const image = share.images.find((image) => image.id === id);
-        if (!image) throw new Error('Image unavailable');
-        return image;
-      }
-      const { data, error } = await supabase
-        .from('images')
-        .select('*')
-        .eq('id', id)
-        .single()
-        .overrideTypes<SharedImage>();
-
-      if (error) {
-        throw error;
-      }
-
-      return data;
-    },
-    refetchInterval: (query) => {
-      if (query.state.data?.status === 'pending') {
-        return 10 * 1000;
-      }
-      return false;
-    },
-  });
-
-  const urlQuery = useQuery({
-    queryKey: [
-      'image',
-      conversation.user_id,
-      conversation.id,
-      id,
-      ...(share ? [share.key] : []),
-    ],
-    enabled: dataQuery.data?.status === 'success',
-    queryFn: async () => {
-      const reader = new FileReader();
-      const data = share
-        ? await loadSharedAsset(share, 'images', id)
-        : (
-            await supabase.storage
-              .from('images')
-              .download(`${conversation.user_id}/${conversation.id}/${id}`)
-          ).data;
-      if (!data) {
-        throw new Error('Failed to download image');
-      }
-      const urlPromise = new Promise((resolve) => {
-        reader.onload = () => {
-          resolve(reader.result as string);
-        };
-      });
-      reader.readAsDataURL(data);
-      const url = (await urlPromise) as string;
-      return { id, url };
-    },
-  });
-
-  return { data: dataQuery, url: urlQuery };
-}
-
-export function useImagesData(ids: string[]) {
-  const { conversation, share } = useConversation();
-
-  const dataQueries = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: [
-        'imageData',
-        conversation.user_id,
-        conversation.id,
-        id,
-        ...(share ? [share.key] : []),
-      ],
+  const ownedImages = useQueries({
+    queries: (share ? [] : ids).map((id) => ({
+      queryKey: ['imageData', conversation.user_id, conversation.id, id],
       enabled: !!id,
       queryFn: async () => {
-        if (share) {
-          const image = share.images.find((image) => image.id === id);
-          if (!image) throw new Error('Image unavailable');
-          return image;
-        }
         const { data, error } = await supabase
           .from('images')
           .select('*')
           .eq('id', id)
           .single()
           .overrideTypes<SharedImage>();
-
-        if (error) {
-          throw error;
-        }
-
+        if (error) throw error;
         return data;
       },
+      refetchInterval: ({ state }: { state: { data?: SharedImage } }) =>
+        pollOwnedImages && state.data?.status === 'pending' ? 10_000 : false,
     })),
   });
 
-  const urlQueries = useQueries({
-    queries: ids.map((id) => ({
+  const data = share
+    ? ids.map((id) => sharedAssetData(share.images, id))
+    : ownedImages;
+
+  const url = useQueries({
+    queries: ids.map((id, index) => ({
       queryKey: [
         'image',
         conversation.user_id,
         conversation.id,
         id,
-        ...(share ? [share.key] : []),
+        ...(share ? [share.key, data[index].data?.status] : []),
       ],
-      enabled: dataQueries.some(
-        (query) =>
-          query.data && query.data.id === id && query.data.status === 'success',
-      ),
+      enabled: data[index].data?.status === 'success',
       queryFn: async () => {
-        const reader = new FileReader();
-        const data = share
+        const blob = share
           ? await loadSharedAsset(share, 'images', id)
           : (
               await supabase.storage
                 .from('images')
                 .download(`${conversation.user_id}/${conversation.id}/${id}`)
             ).data;
-        if (!data) {
-          throw new Error('Failed to download image');
-        }
-        const urlPromise = new Promise((resolve) => {
-          reader.onload = () => {
-            resolve(reader.result as string);
-          };
+        if (!blob) throw new Error('Failed to download image');
+        const url = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
         });
-        reader.readAsDataURL(data);
-        const url = (await urlPromise) as string;
         return { id, url };
       },
     })),
   });
+  return { data, url };
+}
 
-  return { data: dataQueries, url: urlQueries };
+export function useImageData(id: string) {
+  const { data, url } = useImageQueries([id], true);
+  return { data: data[0], url: url[0] };
+}
+
+export function useImagesData(ids: string[]) {
+  return useImageQueries(ids, false);
 }

@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { resolve } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createServer } from 'vite';
+import type { SharedConversation } from '../shared/share';
+import type { GenerationStatus } from '../shared/types';
+import { shareRefetchInterval } from '../src/hooks/sharedAssets';
+
+const conversation: SharedConversation['conversation'] = {
+  id: 'chat',
+  user_id: 'owner',
+  title: 'Example',
+  privacy: 'public',
+  settings: null,
+  type: 'creative',
+  created_at: null,
+  updated_at: null,
+  current_message_leaf_id: null,
+};
+
+function snapshot(
+  image: GenerationStatus,
+  mesh: GenerationStatus,
+): SharedConversation {
+  const row = {
+    user_id: conversation.user_id,
+    conversation_id: conversation.id,
+    prompt: {},
+    created_at: '2026-01-01',
+  };
+  return {
+    conversation,
+    messages: [],
+    images: [{ ...row, id: 'image', status: image }],
+    meshes: [
+      { ...row, id: 'mesh', status: mesh, file_type: 'glb', images: null },
+    ],
+  };
+}
+
+test('the canonical share query polls while either asset type is pending and stops on errors', () => {
+  for (const [image, mesh, expected] of [
+    ['pending', 'success', 3000],
+    ['success', 'pending', 3000],
+    ['failure', 'success', false],
+  ] as const) {
+    assert.equal(
+      shareRefetchInterval({
+        state: { data: snapshot(image, mesh), status: 'success' },
+      }),
+      expected,
+    );
+  }
+  assert.equal(
+    shareRefetchInterval({
+      state: { data: snapshot('pending', 'pending'), status: 'error' },
+    }),
+    false,
+  );
+});
+
+test('image, image list and mesh hooks use each refreshed share snapshot', async (t) => {
+  // Use Vite for the same alias and import.meta.env handling as the browser.
+  const vite = await createServer({
+    configFile: false,
+    appType: 'custom',
+    server: { middlewareMode: true, hmr: false, watch: null },
+    resolve: { alias: { '@': resolve('src'), '@shared': resolve('shared') } },
+  });
+  t.after(() => vite.close());
+  const { ConversationContext } = (await vite.ssrLoadModule(
+    '/src/contexts/ConversationContext.tsx',
+  )) as typeof import('../src/contexts/ConversationContext');
+  const { useImageData, useImagesData } = (await vite.ssrLoadModule(
+    '/src/hooks/useImageData.ts',
+  )) as typeof import('../src/hooks/useImageData');
+  const { useMeshData } = (await vite.ssrLoadModule(
+    '/src/hooks/useMeshData.ts',
+  )) as typeof import('../src/hooks/useMeshData');
+
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  // Populate the owner cache to ensure it cannot shadow the share's metadata.
+  client.setQueryData(
+    ['meshData', 'mesh'],
+    snapshot('success', 'success').meshes[0],
+  );
+  function Inspect() {
+    const image = useImageData('image');
+    const list = useImagesData(['image']);
+    const mesh = useMeshData({ id: 'mesh' });
+    return [
+      image.data.data?.status,
+      list.data[0].data?.status,
+      mesh.data.data?.status,
+      image.url.isLoading,
+      list.url[0].isLoading,
+      mesh.blob.isLoading,
+    ].join(',');
+  }
+  function render(data: SharedConversation) {
+    return renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(
+          ConversationContext.Provider,
+          {
+            value: {
+              conversation,
+              share: {
+                conversationId: conversation.id,
+                key: 'fixture',
+                images: data.images,
+                meshes: data.meshes,
+              },
+            },
+          },
+          createElement(Inspect),
+        ),
+      ),
+    );
+  }
+  assert.equal(
+    render(snapshot('pending', 'pending')),
+    'pending,pending,pending,false,false,false',
+  );
+  assert.equal(
+    render(snapshot('success', 'failure')),
+    'success,success,failure,true,true,false',
+  );
+  assert.equal(
+    render(snapshot('success', 'success')),
+    'success,success,success,true,true,true',
+  );
+});

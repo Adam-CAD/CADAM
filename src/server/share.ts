@@ -29,20 +29,22 @@ export async function readShare(request: Request, asset: boolean) {
       .maybeSingle();
     if (error) throw error;
     if (!parent) return missing();
+    // Uploads can exist in Storage before the owner commits them to the chat.
+    const records =
+      bucket === 'images'
+        ? db.from('images').select('id')
+        : db.from('meshes').select('file_type');
+    const { data: record, error: recordError } = await records
+      .eq('id', id)
+      .eq('user_id', parent.user_id)
+      .eq('conversation_id', conversationId)
+      .eq('status', 'success')
+      .maybeSingle();
+    if (recordError) throw recordError;
+    if (!record) return missing();
+
     const path = `${parent.user_id}/${conversationId}/${id}`;
-    let name = path;
-    if (bucket === 'meshes') {
-      const { data, error } = await db
-        .from('meshes')
-        .select('file_type')
-        .eq('id', id)
-        .eq('user_id', parent.user_id)
-        .eq('conversation_id', conversationId)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return missing();
-      name = `${path}.${data.file_type}`;
-    }
+    const name = 'file_type' in record ? `${path}.${record.file_type}` : path;
     const { data, error: downloadError } = await db.storage
       .from(bucket)
       .download(name, {}, { cache: 'no-store' })
