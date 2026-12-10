@@ -2,7 +2,9 @@ import { corsHeaders, isRecord } from './api';
 import { fal } from '@fal-ai/client';
 import { GoogleGenAI } from '@google/genai';
 import OpenAI from 'openai';
+import { z } from 'zod';
 import {
+  assertImageReferences,
   generateImageWithFalFlux,
   generateImageWithGeminiMultiTurn,
   generateImageWithGptImage,
@@ -22,6 +24,10 @@ import { Buffer } from 'node:buffer';
 import { env, requiredEnv, webhookBaseUrl } from './env';
 
 const MESH_TOKEN_COST = 30;
+const meshReferences = z.object({
+  mesh: z.string().uuid().nullish(),
+  images: z.array(z.string().uuid()).nullish(),
+});
 
 // Initialize Sentry for error logging
 
@@ -526,6 +532,29 @@ export async function handleMeshRequest(req: Request) {
       );
     }
 
+    if (!meshReferences.safeParse({ mesh, images }).success) {
+      return Response.json(
+        { error: { message: 'Invalid mesh or image reference' } },
+        { status: 400, headers: corsHeaders },
+      );
+    }
+    if (mesh) {
+      const { data: reference, error } = await supabaseClient
+        .from('meshes')
+        .select('id')
+        .eq('id', mesh)
+        .eq('user_id', userData.user.id)
+        .eq('conversation_id', conversationId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!reference) {
+        return Response.json(
+          { error: { message: 'Reference mesh not found' } },
+          { status: 404, headers: corsHeaders },
+        );
+      }
+    }
+
     ensureFalConfig();
     const appBaseUrl = webhookBaseUrl();
     const meshReferenceId = crypto.randomUUID();
@@ -747,6 +776,8 @@ async function submitMeshJob(
         .from('meshes')
         .select('images')
         .eq('id', mesh)
+        .eq('user_id', userId)
+        .eq('conversation_id', conversationId)
         .single();
 
       if (meshDataError) {
@@ -796,6 +827,7 @@ async function submitMeshJob(
     if (recentMeshPreview && !allImages.includes(recentMeshPreview)) {
       allImages.push(recentMeshPreview);
     }
+    assertImageReferences(allImages);
 
     // Skip initial image generation for ultra model - it has its own flow
     if (model === 'ultra') {
@@ -1525,6 +1557,8 @@ async function submitPreviewJob(
         .from('meshes')
         .select('images')
         .eq('id', mesh)
+        .eq('user_id', userId)
+        .eq('conversation_id', conversationId)
         .single();
 
       if (meshDataError) {
@@ -1564,6 +1598,7 @@ async function submitPreviewJob(
 
     // Combine all available images
     const allImages = [...(images || []), ...meshImages];
+    assertImageReferences(allImages);
 
     const imageGuidance =
       'You are generating a fully textured and rendered 3D model. Output one centered 3D model or multiple centered objects, no text.  Plain white background (or an empty background which provides optimal contrast with the textures of the 3D model) , neutral lighting, and a soft shadow directly under the 3D model. Keep the entire object fully in-frame with 5–10% padding; no cropping. Make sure the description strongly impacts the form and shape of the 3D Model not just the surface texture';
