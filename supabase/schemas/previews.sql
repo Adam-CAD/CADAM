@@ -17,15 +17,27 @@ ALTER TABLE "public"."previews" ADD CONSTRAINT "previews_user_id_fkey" FOREIGN K
 
 ALTER TABLE "public"."previews" VALIDATE CONSTRAINT "previews_user_id_fkey";
 
-ALTER TABLE "public"."previews" ADD CONSTRAINT "previews_conversation_id_fkey" FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
+ALTER TABLE "public"."previews" ADD CONSTRAINT "previews_conversation_id_fkey" FOREIGN KEY (conversation_id, user_id) REFERENCES conversations(id, user_id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
 
-ALTER TABLE "public"."previews" VALIDATE CONSTRAINT "previews_conversation_id_fkey";
+-- Existing data can be validated after owner mismatches are reviewed.
 
-ALTER TABLE "public"."previews" ADD CONSTRAINT "previews_mesh_id_fkey" FOREIGN KEY (mesh_id) REFERENCES meshes(id) ON DELETE CASCADE not valid;
+ALTER TABLE "public"."previews" ADD CONSTRAINT "previews_mesh_id_fkey" FOREIGN KEY (mesh_id, conversation_id, user_id) REFERENCES meshes(id, conversation_id, user_id) ON DELETE CASCADE not valid;
 
-ALTER TABLE "public"."previews" VALIDATE CONSTRAINT "previews_mesh_id_fkey";
+
 
 
 ALTER TABLE "public"."previews" ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Users can manage their own previews" ON "public"."previews" USING ( (SELECT "auth"."uid"()) = "user_id" );
+CREATE POLICY "Users can manage their own previews" ON public.previews TO authenticated
+USING (user_id = (SELECT auth.uid())
+    AND EXISTS (SELECT 1 FROM public.conversations c
+                 WHERE c.id = previews.conversation_id AND c.user_id = (SELECT auth.uid()))
+    AND EXISTS (SELECT 1 FROM public.meshes m
+                 WHERE m.id = previews.mesh_id AND m.conversation_id = previews.conversation_id
+                   AND m.user_id = (SELECT auth.uid())))
+WITH CHECK (user_id = (SELECT auth.uid())
+    AND EXISTS (SELECT 1 FROM public.conversations c
+                 WHERE c.id = previews.conversation_id AND c.user_id = (SELECT auth.uid()))
+    AND EXISTS (SELECT 1 FROM public.meshes m
+                 WHERE m.id = previews.mesh_id AND m.conversation_id = previews.conversation_id
+                   AND m.user_id = (SELECT auth.uid())));

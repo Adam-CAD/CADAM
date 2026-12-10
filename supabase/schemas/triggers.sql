@@ -52,3 +52,20 @@ $$;
 CREATE OR REPLACE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+
+
+-- Always generate the capability in Postgres. Ignore stale keys sent back by clients.
+CREATE FUNCTION public.protect_conversation_link() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+    IF TG_OP = 'INSERT' OR (OLD.privacy = 'public' AND NEW.privacy = 'private') THEN
+        NEW.link_key := gen_random_uuid();
+    ELSE
+        NEW.link_key := OLD.link_key;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER protect_conversation_link BEFORE INSERT OR UPDATE ON public.conversations
+FOR EACH ROW EXECUTE FUNCTION public.protect_conversation_link();

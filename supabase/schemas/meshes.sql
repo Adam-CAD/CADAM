@@ -10,23 +10,26 @@ CREATE TABLE IF NOT EXISTS "public"."meshes" (
 );
 
 
+CREATE UNIQUE INDEX IF NOT EXISTS meshes_id_conversation_user_key ON public.meshes (id, conversation_id, user_id);
+
 CREATE UNIQUE INDEX IF NOT EXISTS meshes_pkey ON "public"."meshes" USING btree (id);
 
 ALTER TABLE "public"."meshes" ADD CONSTRAINT "meshes_pkey" PRIMARY KEY USING INDEX "meshes_pkey";
 
-ALTER TABLE "public"."meshes" ADD CONSTRAINT "meshes_conversation_id_fkey" FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
+ALTER TABLE "public"."meshes" ADD CONSTRAINT "meshes_conversation_id_fkey" FOREIGN KEY (conversation_id, user_id) REFERENCES conversations(id, user_id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
 
-ALTER TABLE "public"."meshes" VALIDATE CONSTRAINT "meshes_conversation_id_fkey";
+-- Existing data can be validated after owner mismatches are reviewed.
 
 ALTER TABLE "public"."meshes" ADD CONSTRAINT "meshes_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
 
 ALTER TABLE "public"."meshes" VALIDATE CONSTRAINT "meshes_user_id_fkey";
 
-
-CREATE POLICY "Everyone can view meshes associated with public conversations" ON "public"."meshes" FOR SELECT TO "authenticated", "anon" USING ((EXISTS ( SELECT 1
-   FROM "public"."conversations"
-  WHERE (("conversations"."id" = "meshes"."conversation_id") AND ("conversations"."privacy" = 'public'::"public"."privacy_type")))));
-
-CREATE POLICY "Users can manage their meshes" ON "public"."meshes" USING ( (SELECT "auth"."uid"()) = "user_id" );
+CREATE POLICY "Users can manage their meshes" ON public.meshes TO authenticated
+USING (user_id = (SELECT auth.uid())
+    AND EXISTS (SELECT 1 FROM public.conversations c
+                 WHERE c.id = meshes.conversation_id AND c.user_id = (SELECT auth.uid())))
+WITH CHECK (user_id = (SELECT auth.uid())
+    AND EXISTS (SELECT 1 FROM public.conversations c
+                 WHERE c.id = meshes.conversation_id AND c.user_id = (SELECT auth.uid())));
 
 ALTER TABLE "public"."meshes" ENABLE ROW LEVEL SECURITY;

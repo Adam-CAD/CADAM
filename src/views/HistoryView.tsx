@@ -217,12 +217,15 @@ export function HistoryView() {
       conversationId: string;
       newPrivacy: 'public' | 'private';
     }) => {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('conversations')
         .update({ privacy: newPrivacy })
-        .eq('id', conversationId);
+        .eq('id', conversationId)
+        .select()
+        .single();
 
       if (error) throw error;
+      return data;
     },
     onMutate: async ({ conversationId, newPrivacy }) => {
       await queryClient.cancelQueries({ queryKey: ['conversations'] });
@@ -238,7 +241,11 @@ export function HistoryView() {
       );
       return { previousConversations };
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (conversation, variables) => {
+      queryClient.setQueryData(
+        ['conversation', variables.conversationId],
+        conversation,
+      );
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
       toast({
         title: 'Success',

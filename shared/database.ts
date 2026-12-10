@@ -39,6 +39,7 @@ export type Database = {
           created_at: string | null;
           current_message_leaf_id: string | null;
           id: string;
+          link_key: string;
           privacy: Database['public']['Enums']['privacy_type'];
           settings: Json;
           title: string;
@@ -50,6 +51,7 @@ export type Database = {
           created_at?: string | null;
           current_message_leaf_id?: string | null;
           id?: string;
+          link_key?: string;
           privacy?: Database['public']['Enums']['privacy_type'];
           settings?: Json;
           title: string;
@@ -61,6 +63,7 @@ export type Database = {
           created_at?: string | null;
           current_message_leaf_id?: string | null;
           id?: string;
+          link_key?: string;
           privacy?: Database['public']['Enums']['privacy_type'];
           settings?: Json;
           title?: string;
@@ -69,6 +72,54 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      fal_jobs: {
+        Row: {
+          conversation_id: string;
+          finished: boolean;
+          lease_until: string;
+          mesh_id: string | null;
+          preferred_format: Database['public']['Enums']['mesh_file_type'];
+          preview_id: string | null;
+          request_id: string;
+          user_id: string;
+        };
+        Insert: {
+          conversation_id: string;
+          finished?: boolean;
+          lease_until?: string;
+          mesh_id?: string | null;
+          preferred_format: Database['public']['Enums']['mesh_file_type'];
+          preview_id?: string | null;
+          request_id: string;
+          user_id: string;
+        };
+        Update: {
+          conversation_id?: string;
+          finished?: boolean;
+          lease_until?: string;
+          mesh_id?: string | null;
+          preferred_format?: Database['public']['Enums']['mesh_file_type'];
+          preview_id?: string | null;
+          request_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fal_jobs_mesh_id_fkey';
+            columns: ['mesh_id'];
+            isOneToOne: true;
+            referencedRelation: 'meshes';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'fal_jobs_preview_id_fkey';
+            columns: ['preview_id'];
+            isOneToOne: true;
+            referencedRelation: 'previews';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       images: {
         Row: {
@@ -101,10 +152,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'images_conversation_id_fkey';
-            columns: ['conversation_id'];
+            columns: ['conversation_id', 'user_id'];
             isOneToOne: false;
             referencedRelation: 'conversations';
-            referencedColumns: ['id'];
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -142,10 +193,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'meshes_conversation_id_fkey';
-            columns: ['conversation_id'];
+            columns: ['conversation_id', 'user_id'];
             isOneToOne: false;
             referencedRelation: 'conversations';
-            referencedColumns: ['id'];
+            referencedColumns: ['id', 'user_id'];
           },
         ];
       };
@@ -224,17 +275,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'previews_conversation_id_fkey';
-            columns: ['conversation_id'];
+            columns: ['conversation_id', 'user_id'];
             isOneToOne: false;
             referencedRelation: 'conversations';
-            referencedColumns: ['id'];
+            referencedColumns: ['id', 'user_id'];
           },
           {
             foreignKeyName: 'previews_mesh_id_fkey';
-            columns: ['mesh_id'];
+            columns: ['mesh_id', 'conversation_id', 'user_id'];
             isOneToOne: false;
             referencedRelation: 'meshes';
-            referencedColumns: ['id'];
+            referencedColumns: ['id', 'conversation_id', 'user_id'];
           },
         ];
       };
@@ -294,7 +345,27 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      resolve_conversation_share: {
+        Args: { supplied_key: string; target_id: string };
+        Returns: {
+          created_at: string | null;
+          current_message_leaf_id: string | null;
+          id: string;
+          link_key: string;
+          privacy: Database['public']['Enums']['privacy_type'];
+          settings: Json;
+          title: string;
+          type: Database['public']['Enums']['conversation-type'];
+          updated_at: string | null;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'conversations';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
     };
     Enums: {
       'conversation-type': 'parametric' | 'creative';

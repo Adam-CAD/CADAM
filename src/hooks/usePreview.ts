@@ -1,3 +1,4 @@
+import { useConversation } from '@/contexts/ConversationContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -23,12 +24,14 @@ export function usePreview({
   userId: userIdProp,
 }: UsePreviewOptions): UseQueryResult<string> {
   const { user } = useAuth();
+  const { share } = useConversation();
   const userId = userIdProp ?? user?.id;
 
   return useQuery({
-    queryKey: ['preview', conversationId, id],
+    queryKey: ['preview', conversationId, id, ...(share ? [share.key] : [])],
     queryFn: async () => {
       if (!userId || !id) throw new Error('usePreview: missing userId or id');
+      if (share) return blobToDataUrl(await generateBlob());
       const storagePath = `${userId}/${conversationId}/preview-${id}`;
 
       const { data: existing } = await supabase.storage

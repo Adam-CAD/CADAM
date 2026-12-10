@@ -25,9 +25,10 @@ ALTER TABLE "public"."messages" VALIDATE CONSTRAINT "messages_conversation_id_fk
 CREATE INDEX IF NOT EXISTS messages_conversation_id_idx ON "public"."messages" USING btree (conversation_id);
 
 
-CREATE POLICY "Public conversations messages" ON "public"."messages" FOR SELECT TO "authenticated", "anon" USING ((EXISTS ( SELECT 1
-   FROM "public"."conversations"
-  WHERE (("conversations"."id" = "messages"."conversation_id") AND ("conversations"."privacy" = 'public'::"public"."privacy_type")))));
+-- Bound older permissive sharing policies on installations upgraded from the legacy app.
+CREATE POLICY "Direct reads require ownership" ON public.messages
+AS RESTRICTIVE FOR SELECT TO anon, authenticated
+USING (EXISTS (SELECT 1 FROM public.conversations c WHERE c.id = messages.conversation_id AND c.user_id = (SELECT auth.uid())));
 
 CREATE POLICY "Users can manage messages in their conversations" ON "public"."messages" USING (((SELECT "auth"."uid"()) IN ( SELECT "conversations"."user_id"
    FROM "public"."conversations"

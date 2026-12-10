@@ -155,7 +155,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Supabase realtime
     const channel = supabase
-      .channel(`mesh-updates-${user.id}`)
+      .channel(`mesh-updates-${user.id}`, { config: { private: true } })
       .on(
         'broadcast',
         {

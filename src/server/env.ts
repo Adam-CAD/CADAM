@@ -8,8 +8,10 @@ export function requiredEnv(name: string): string {
   return value;
 }
 
-export function webhookBaseUrl(requestUrl: string): string {
-  const configuredUrl = env('WEBHOOK_BASE_URL');
-  if (configuredUrl) return configuredUrl.replace(/\/$/, '');
-  return new URL(requestUrl).origin;
+export function webhookBaseUrl(): string {
+  const url = new URL(requiredEnv('WEBHOOK_BASE_URL'));
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    throw new Error('WEBHOOK_BASE_URL must be an HTTPS origin');
+  }
+  return url.origin;
 }
