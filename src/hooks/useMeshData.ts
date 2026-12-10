@@ -1,4 +1,5 @@
 import { useConversation } from '@/contexts/ConversationContext';
+import { sharedAssetData } from '@/hooks/sharedAssets';
 import { supabase } from '@/lib/supabase';
 import { loadSharedAsset } from '@/services/share';
 import { MeshData } from '@shared/types';
@@ -7,15 +8,10 @@ import { useQuery } from '@tanstack/react-query';
 export const useMeshData = ({ id }: { id: string }) => {
   const { conversation, share } = useConversation();
 
-  const dataQuery = useQuery({
-    queryKey: ['meshData', id, ...(share ? [share.key] : [])],
-    enabled: !!id,
+  const ownedMesh = useQuery({
+    queryKey: ['meshData', id],
+    enabled: !!id && !share,
     queryFn: async () => {
-      if (share) {
-        const mesh = share.meshes.find((mesh) => mesh.id === id);
-        if (!mesh) throw new Error('Mesh unavailable');
-        return mesh;
-      }
       const { data, error } = await supabase
         .from('meshes')
         .select('*')
@@ -37,13 +33,14 @@ export const useMeshData = ({ id }: { id: string }) => {
     },
   });
 
+  const dataQuery = share ? sharedAssetData(share.meshes, id) : ownedMesh;
   const blobQuery = useQuery({
-    queryKey: ['mesh', id, ...(share ? [share.key] : [])],
-    enabled:
-      !!id &&
-      !dataQuery.isLoading &&
-      dataQuery.data &&
-      dataQuery.data.status === 'success',
+    queryKey: [
+      'mesh',
+      id,
+      ...(share ? [share.key, dataQuery.data?.status] : []),
+    ],
+    enabled: !!id && dataQuery.data?.status === 'success',
     queryFn: async () => {
       if (share) return loadSharedAsset(share, 'meshes', id);
       const fileExtension = dataQuery.data?.file_type || 'glb';

@@ -5,6 +5,7 @@ import { ParameterSheetContent } from '@/components/parameter/ParameterSheetCont
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { MeshPreview } from '@/components/viewer/MeshPreview';
 import { OpenSCADPreview } from '@/components/viewer/OpenSCADViewer';
+import { shareRefetchInterval } from '@/hooks/sharedAssets';
 import { ConversationContext } from '@/contexts/ConversationContext';
 import { messageRowToChatMessage } from '@/lib/aiMessages';
 import { loadShare } from '@/services/share';
@@ -53,6 +54,7 @@ export default function ShareView() {
     enabled: !!key,
     queryFn: () => loadShare({ conversationId, key: key ?? '' }),
     retry: false,
+    refetchInterval: shareRefetchInterval,
   });
 
   if (isLoading) {
