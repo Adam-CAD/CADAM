@@ -18,6 +18,7 @@ import type React from 'react';
 
 type ShareContentProps = {
   conversationId: string;
+  linkKey?: string;
   privacy: 'public' | 'private';
   onPrivacyChange: (privacy: 'public' | 'private') => void;
   meshId?: string;
@@ -26,6 +27,7 @@ type ShareContentProps = {
 
 export function ShareContent({
   conversationId,
+  linkKey,
   privacy,
   onPrivacyChange,
   meshId,
@@ -40,10 +42,11 @@ export function ShareContent({
     null,
   );
 
-  const shareLink = `${window.location.origin}${import.meta.env.BASE_URL}/share/${conversationId}`;
+  const shareLink = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/share/${conversationId}#${linkKey}`;
   const isPublic = privacy === 'public';
 
   const copyToClipboard = () => {
+    if (!linkKey) return;
     navigator.clipboard.writeText(shareLink);
     setJustCopied(true);
     setTimeout(() => setJustCopied(false), 2000);
@@ -118,7 +121,7 @@ export function ShareContent({
           )}
         >
           <div className="flex w-full items-center justify-between gap-4 rounded-full bg-adam-neutral-950 py-2 pl-6 pr-3">
-            <span className="line-clamp-1 text-sm text-adam-neutral-100">
+            <span className="ph-no-capture ph-mask line-clamp-1 text-sm text-adam-neutral-100">
               {shareLink}
             </span>
             <button
@@ -136,17 +139,17 @@ export function ShareContent({
           <div className="grid w-full grid-cols-3 justify-between text-adam-neutral-300">
             <ShareButton
               label="WhatsApp"
-              onClick={() => handleWhatsAppShare(conversationId)}
+              onClick={() => handleWhatsAppShare(shareLink)}
               icon={<WhatsAppIcon className="h-5 w-5" />}
             />
             <ShareButton
               label="X"
-              onClick={() => handleTwitterShare(conversationId)}
+              onClick={() => handleTwitterShare(shareLink)}
               icon={<TwitterIcon className="h-5 w-5" />}
             />
             <ShareButton
               label="Facebook"
-              onClick={() => handleFacebookShare(conversationId)}
+              onClick={() => handleFacebookShare(shareLink)}
               icon={<FacebookIcon className="h-5 w-5" />}
             />
           </div>
@@ -186,7 +189,7 @@ export function ShareContent({
           Make Private
         </Button>
       ) : (
-        <Button variant="light" onClick={handlePublicClick}>
+        <Button variant="light" disabled={!linkKey} onClick={handlePublicClick}>
           Share
         </Button>
       )}

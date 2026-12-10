@@ -18,6 +18,21 @@ function getSentryTracesSampleRate() {
   return import.meta.env.PROD ? 0.1 : 1.0;
 }
 
+const sharePath = window.location.pathname.match(
+  /\/share\/([0-9a-f-]{36})\/?$/i,
+);
+if (sharePath && /^#[0-9a-f-]{36}$/i.test(window.location.hash)) {
+  sessionStorage.setItem(
+    `cadam-share:${sharePath[1]}`,
+    window.location.hash.slice(1),
+  );
+  history.replaceState(
+    history.state,
+    '',
+    window.location.pathname + window.location.search,
+  );
+}
+
 const router = getRouter();
 
 Sentry.init({

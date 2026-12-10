@@ -1,1 +1,5 @@
-{}
+{
+  "crons": [
+    { "path": "/cadam/api/internal/expire-multiview", "schedule": "15 * * * *" }
+  ]
+}

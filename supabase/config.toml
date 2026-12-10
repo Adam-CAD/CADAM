@@ -21,6 +21,9 @@ public = false
 [storage.buckets.previews]
 public = false
 
+[storage.buckets.temp-multiview]
+public = false
+
 [db.migrations]
 schema_paths = [
   "./schemas/types.sql",

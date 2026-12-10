@@ -20,6 +20,9 @@ import { Route as ConfirmEmailRouteImport } from './routes/confirm-email';
 import { Route as LayoutRouteImport } from './routes/_layout';
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index';
 import { Route as AssetsSplatRouteImport } from './routes/assets.$';
+import { Route as ApiInternalExpireMultiviewRouteImport } from './routes/api/internal/expire-multiview';
+import { Route as ApiShareRouteImport } from './routes/api/share';
+import { Route as ApiShareAssetRouteImport } from './routes/api/share-asset';
 import { Route as ApiTitleGeneratorRouteImport } from './routes/api/title-generator';
 import { Route as ApiPromptGeneratorRouteImport } from './routes/api/prompt-generator';
 import { Route as ApiParametricChatRouteImport } from './routes/api/parametric-chat';
@@ -92,6 +95,22 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
 const AssetsSplatRoute = AssetsSplatRouteImport.update({
   id: '/assets/$',
   path: '/assets/$',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiInternalExpireMultiviewRoute =
+  ApiInternalExpireMultiviewRouteImport.update({
+    id: '/api/internal/expire-multiview',
+    path: '/api/internal/expire-multiview',
+    getParentRoute: () => rootRouteImport,
+  } as any);
+const ApiShareRoute = ApiShareRouteImport.update({
+  id: '/api/share',
+  path: '/api/share',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const ApiShareAssetRoute = ApiShareAssetRouteImport.update({
+  id: '/api/share-asset',
+  path: '/api/share-asset',
   getParentRoute: () => rootRouteImport,
 } as any);
 const ApiTitleGeneratorRoute = ApiTitleGeneratorRouteImport.update({
@@ -211,6 +230,9 @@ export interface FileRoutesByFullPath {
   '/api/mesh': typeof ApiMeshRoute;
   '/api/parametric-chat': typeof ApiParametricChatRoute;
   '/api/prompt-generator': typeof ApiPromptGeneratorRoute;
+  '/api/internal/expire-multiview': typeof ApiInternalExpireMultiviewRoute;
+  '/api/share': typeof ApiShareRoute;
+  '/api/share-asset': typeof ApiShareAssetRoute;
   '/api/title-generator': typeof ApiTitleGeneratorRoute;
   '/assets/$': typeof AssetsSplatRoute;
   '/history': typeof LayoutAuthHistoryRoute;
@@ -241,6 +263,9 @@ export interface FileRoutesByTo {
   '/api/mesh': typeof ApiMeshRoute;
   '/api/parametric-chat': typeof ApiParametricChatRoute;
   '/api/prompt-generator': typeof ApiPromptGeneratorRoute;
+  '/api/internal/expire-multiview': typeof ApiInternalExpireMultiviewRoute;
+  '/api/share': typeof ApiShareRoute;
+  '/api/share-asset': typeof ApiShareAssetRoute;
   '/api/title-generator': typeof ApiTitleGeneratorRoute;
   '/assets/$': typeof AssetsSplatRoute;
   '/history': typeof LayoutAuthHistoryRoute;
@@ -273,6 +298,9 @@ export interface FileRoutesById {
   '/api/mesh': typeof ApiMeshRoute;
   '/api/parametric-chat': typeof ApiParametricChatRoute;
   '/api/prompt-generator': typeof ApiPromptGeneratorRoute;
+  '/api/internal/expire-multiview': typeof ApiInternalExpireMultiviewRoute;
+  '/api/share': typeof ApiShareRoute;
+  '/api/share-asset': typeof ApiShareAssetRoute;
   '/api/title-generator': typeof ApiTitleGeneratorRoute;
   '/assets/$': typeof AssetsSplatRoute;
   '/_layout/': typeof LayoutIndexRoute;
@@ -306,6 +334,9 @@ export interface FileRouteTypes {
     | '/api/mesh'
     | '/api/parametric-chat'
     | '/api/prompt-generator'
+    | '/api/internal/expire-multiview'
+    | '/api/share'
+    | '/api/share-asset'
     | '/api/title-generator'
     | '/assets/$'
     | '/history'
@@ -336,6 +367,9 @@ export interface FileRouteTypes {
     | '/api/mesh'
     | '/api/parametric-chat'
     | '/api/prompt-generator'
+    | '/api/internal/expire-multiview'
+    | '/api/share'
+    | '/api/share-asset'
     | '/api/title-generator'
     | '/assets/$'
     | '/history'
@@ -367,6 +401,9 @@ export interface FileRouteTypes {
     | '/api/mesh'
     | '/api/parametric-chat'
     | '/api/prompt-generator'
+    | '/api/internal/expire-multiview'
+    | '/api/share'
+    | '/api/share-asset'
     | '/api/title-generator'
     | '/assets/$'
     | '/_layout/'
@@ -397,6 +434,9 @@ export interface RootRouteChildren {
   ApiMeshRoute: typeof ApiMeshRoute;
   ApiParametricChatRoute: typeof ApiParametricChatRoute;
   ApiPromptGeneratorRoute: typeof ApiPromptGeneratorRoute;
+  ApiInternalExpireMultiviewRoute: typeof ApiInternalExpireMultiviewRoute;
+  ApiShareRoute: typeof ApiShareRoute;
+  ApiShareAssetRoute: typeof ApiShareAssetRoute;
   ApiTitleGeneratorRoute: typeof ApiTitleGeneratorRoute;
   AssetsSplatRoute: typeof AssetsSplatRoute;
   ApiJacksonPollockSplatRoute: typeof ApiJacksonPollockSplatRoute;
@@ -480,6 +520,27 @@ declare module '@tanstack/react-router' {
       path: '/assets/$';
       fullPath: '/assets/$';
       preLoaderRoute: typeof AssetsSplatRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/api/internal/expire-multiview': {
+      id: '/api/internal/expire-multiview';
+      path: '/api/internal/expire-multiview';
+      fullPath: '/api/internal/expire-multiview';
+      preLoaderRoute: typeof ApiInternalExpireMultiviewRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/api/share': {
+      id: '/api/share';
+      path: '/api/share';
+      fullPath: '/api/share';
+      preLoaderRoute: typeof ApiShareRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/api/share-asset': {
+      id: '/api/share-asset';
+      path: '/api/share-asset';
+      fullPath: '/api/share-asset';
+      preLoaderRoute: typeof ApiShareAssetRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/api/title-generator': {
@@ -672,6 +733,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMeshRoute: ApiMeshRoute,
   ApiParametricChatRoute: ApiParametricChatRoute,
   ApiPromptGeneratorRoute: ApiPromptGeneratorRoute,
+  ApiInternalExpireMultiviewRoute: ApiInternalExpireMultiviewRoute,
+  ApiShareRoute: ApiShareRoute,
+  ApiShareAssetRoute: ApiShareAssetRoute,
   ApiTitleGeneratorRoute: ApiTitleGeneratorRoute,
   AssetsSplatRoute: AssetsSplatRoute,
   ApiJacksonPollockSplatRoute: ApiJacksonPollockSplatRoute,

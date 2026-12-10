@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Streamdown } from 'streamdown';
-import { cjk } from '@streamdown/cjk';
-import { code } from '@streamdown/code';
-import { math } from '@streamdown/math';
-import { mermaid } from '@streamdown/mermaid';
+import { reasoningPlugins } from '@/components/chat/reasoningPlugins';
 import { Shimmer } from '@/components/ai-elements/shimmer';
 import {
   Reasoning,
@@ -13,11 +10,6 @@ import { CollapsibleContent } from '@/components/ui/collapsible';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useSharedSpinnerVerb } from '@/hooks/useSharedSpinnerVerb';
 import { cn } from '@/lib/utils';
-
-// Mirrors `streamdownPlugins` from ai-elements/reasoning.tsx ReasoningContent
-// so our custom-scrolling body keeps full markdown feature parity (code
-// highlighting, math, mermaid, CJK) instead of regressing to bare Streamdown.
-const streamdownPlugins = { cjk, code, math, mermaid };
 
 interface ChatReasoningProps {
   text: string;
@@ -136,7 +128,7 @@ function ChatReasoningBody({
         className="min-w-0 max-w-full overflow-hidden pr-3 [&_[data-radix-scroll-area-viewport]]:max-h-72 [&_[data-radix-scroll-area-viewport]]:overflow-x-hidden"
       >
         <div className="chat-markdown min-w-0 max-w-full overflow-hidden">
-          <Streamdown parseIncompleteMarkdown plugins={streamdownPlugins}>
+          <Streamdown parseIncompleteMarkdown plugins={reasoningPlugins}>
             {children}
           </Streamdown>
         </div>

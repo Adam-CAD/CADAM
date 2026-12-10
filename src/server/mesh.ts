@@ -342,6 +342,7 @@ async function getRecentMeshPreview(
 let falConfigured = false;
 function ensureFalConfig() {
   if (falConfigured) return;
+  requiredEnv('FAL_WEBHOOK_USER_ID');
   fal.config({ credentials: requiredEnv('FAL_KEY') });
   falConfigured = true;
 }
@@ -438,47 +439,6 @@ export async function handleMeshRequest(req: Request) {
       );
     }
 
-    ensureFalConfig();
-    const appBaseUrl = webhookBaseUrl(req.url);
-    const meshReferenceId = crypto.randomUUID();
-    try {
-      const result = await billing.consume(userData.user.email, {
-        tokens: MESH_TOKEN_COST,
-        operation: 'mesh',
-        referenceId: meshReferenceId,
-      });
-      if (!result.ok) {
-        return new Response(
-          JSON.stringify({
-            error: {
-              message: 'insufficient_tokens',
-              code: 'insufficient_tokens',
-              tokensRequired: result.tokensRequired,
-              tokensAvailable: result.tokensAvailable,
-            },
-          }),
-          {
-            status: 402,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          },
-        );
-      }
-    } catch (err) {
-      const status = err instanceof BillingClientError ? err.status : 502;
-      logError(err, {
-        functionName: 'mesh',
-        statusCode: status,
-        userId: userData.user.id,
-      });
-      return new Response(
-        JSON.stringify({ error: { message: 'billing_unavailable' } }),
-        {
-          status: 502,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        },
-      );
-    }
-
     const requestBody = await req.json();
 
     debugLog('=== MESH FUNCTION CALLED ===');
@@ -552,6 +512,61 @@ export async function handleMeshRequest(req: Request) {
       );
     }
 
+    const { data: ownedConversation, error: ownerError } = await supabaseClient
+      .from('conversations')
+      .select('id')
+      .eq('id', conversationId)
+      .eq('user_id', userData.user.id)
+      .maybeSingle();
+    if (ownerError) throw ownerError;
+    if (!ownedConversation) {
+      return Response.json(
+        { error: { message: 'Conversation not found' } },
+        { status: 404, headers: corsHeaders },
+      );
+    }
+
+    ensureFalConfig();
+    const appBaseUrl = webhookBaseUrl();
+    const meshReferenceId = crypto.randomUUID();
+    try {
+      const result = await billing.consume(userData.user.email, {
+        tokens: MESH_TOKEN_COST,
+        operation: 'mesh',
+        referenceId: meshReferenceId,
+      });
+      if (!result.ok) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              message: 'insufficient_tokens',
+              code: 'insufficient_tokens',
+              tokensRequired: result.tokensRequired,
+              tokensAvailable: result.tokensAvailable,
+            },
+          }),
+          {
+            status: 402,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          },
+        );
+      }
+    } catch (err) {
+      const status = err instanceof BillingClientError ? err.status : 502;
+      logError(err, {
+        functionName: 'mesh',
+        statusCode: status,
+        userId: userData.user.id,
+      });
+      return new Response(
+        JSON.stringify({ error: { message: 'billing_unavailable' } }),
+        {
+          status: 502,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        },
+      );
+    }
+
     // Determine file type based on model, topology, and user preference
     let fileType: MeshFileType;
     if (
@@ -559,7 +574,7 @@ export async function handleMeshRequest(req: Request) {
       meshTopology === 'quads'
     ) {
       // For quad topology, allow user to choose format (default to FBX for better quad support)
-      fileType = preferredFormat || 'fbx';
+      fileType = preferredFormat === 'glb' ? 'glb' : 'fbx';
     } else {
       // For non-quad topology, default to GLB
       fileType = 'glb';
@@ -635,6 +650,7 @@ export async function handleMeshRequest(req: Request) {
         conversationId,
         meshData.id,
         model ?? 'quality',
+        fileType,
         meshTopology,
         polygonCount,
         appBaseUrl,
@@ -671,6 +687,26 @@ export async function handleMeshRequest(req: Request) {
   }
 }
 
+// The provider may deliver before this insert commits. An unknown signed request
+// receives a retryable response; callback URLs never choose a resource or bucket.
+async function recordFalJob(
+  client: SupabaseClient,
+  requestId: string,
+  target: { mesh_id: string } | { preview_id: string },
+  userId: string,
+  conversationId: string,
+  preferredFormat: MeshFileType,
+) {
+  const { error } = await client.from('fal_jobs').insert({
+    request_id: requestId,
+    ...target,
+    user_id: userId,
+    conversation_id: conversationId,
+    preferred_format: preferredFormat,
+  });
+  if (error) throw error;
+}
+
 // Function that submits a mesh job to fal
 async function submitMeshJob(
   supabaseClient: SupabaseClient,
@@ -681,6 +717,7 @@ async function submitMeshJob(
   conversationId: string,
   meshId: string,
   model: Model,
+  fileType: MeshFileType,
   meshTopology: 'quads' | 'polys' | undefined,
   polygonCount: number | undefined,
   appBaseUrl: string,
@@ -1104,10 +1141,18 @@ async function submitMeshJob(
         enable_pbr: true, // Max quality feature
       };
 
-      await fal.queue.submit('meshy/v7.1/image-to-3d', {
+      const { request_id } = await fal.queue.submit('meshy/v7.1/image-to-3d', {
         input: meshyInput,
-        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook?id=${meshId}`,
+        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
       });
+      await recordFalJob(
+        supabaseClient,
+        request_id,
+        { mesh_id: meshId },
+        userId,
+        conversationId,
+        fileType,
+      );
 
       debugLog('Successfully submitted to Meshy v7.1');
 
@@ -1308,10 +1353,18 @@ Output:`;
 
       debugLog('SAM 3D input:', JSON.stringify(sam3dInput, null, 2));
 
-      await fal.queue.submit('fal-ai/sam-3/3d-objects', {
+      const { request_id } = await fal.queue.submit('fal-ai/sam-3/3d-objects', {
         input: sam3dInput,
-        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook?id=${meshId}`,
+        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
       });
+      await recordFalJob(
+        supabaseClient,
+        request_id,
+        { mesh_id: meshId },
+        userId,
+        conversationId,
+        fileType,
+      );
 
       debugLog('Successfully submitted to SAM 3D');
 
@@ -1345,10 +1398,21 @@ Output:`;
           : { face_limit: TEXTURELESS_MAX_POLYGONS }),
       };
       try {
-        await fal.queue.submit('tripo3d/tripo/v2.5/image-to-3d', {
-          input: tripoInput,
-          webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook?id=${meshId}`,
-        });
+        const { request_id } = await fal.queue.submit(
+          'tripo3d/tripo/v2.5/image-to-3d',
+          {
+            input: tripoInput,
+            webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
+          },
+        );
+        await recordFalJob(
+          supabaseClient,
+          request_id,
+          { mesh_id: meshId },
+          userId,
+          conversationId,
+          fileType,
+        );
         debugLog(
           'Successfully submitted to Tripo v2.5 textureless with conversational context',
         );
@@ -1401,7 +1465,9 @@ Output:`;
       .update({ status: 'failure' })
       .eq('id', meshId);
 
-    const channel = supabaseClient.channel(`mesh-updates-${userId}`);
+    const channel = supabaseClient.channel(`mesh-updates-${userId}`, {
+      config: { private: true },
+    });
     await channel.send({
       type: 'broadcast',
       event: 'mesh-updated',
@@ -1571,12 +1637,23 @@ async function submitPreviewJob(
       throw new Error('No valid images for 3D generation');
     }
 
-    await fal.queue.submit('fal-ai/hunyuan3d/v2/mini/turbo', {
-      input: {
-        input_image_url: imageInputs[0],
+    const { request_id } = await fal.queue.submit(
+      'fal-ai/hunyuan3d/v2/mini/turbo',
+      {
+        input: {
+          input_image_url: imageInputs[0],
+        },
+        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
       },
-      webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook?id=${previewId}&mode=preview`,
-    });
+    );
+    await recordFalJob(
+      supabaseClient,
+      request_id,
+      { preview_id: previewData.id },
+      userId,
+      conversationId,
+      'glb',
+    );
   } catch (error) {
     logApiError(error, {
       functionName: 'mesh',
@@ -1588,7 +1665,7 @@ async function submitPreviewJob(
     });
     console.error(error);
     if (previewId) {
-      supabaseClient
+      await supabaseClient
         .from('previews')
         .update({ status: 'failure' })
         .eq('id', previewId);
@@ -1608,6 +1685,7 @@ async function createHunyuanPreview(
 ): Promise<void> {
   const supabaseClient = getSupabaseClient();
   ensureFalConfig();
+  let previewId: string | undefined;
   try {
     const { data: previewData, error: previewError } = await supabaseClient
       .from('previews')
@@ -1625,16 +1703,33 @@ async function createHunyuanPreview(
     }
 
     if (previewData) {
+      previewId = previewData.id;
       // Hunyuan3D Mini Turbo for fast preview generation
-      await fal.queue.submit('fal-ai/hunyuan3d/v2/mini/turbo', {
-        input: {
-          input_image_url: imageUrl,
+      const { request_id } = await fal.queue.submit(
+        'fal-ai/hunyuan3d/v2/mini/turbo',
+        {
+          input: {
+            input_image_url: imageUrl,
+          },
+          webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
         },
-        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook?id=${previewData.id}&mode=preview`,
-      });
+      );
+      await recordFalJob(
+        supabaseClient,
+        request_id,
+        { preview_id: previewData.id },
+        userId,
+        conversationId,
+        'glb',
+      );
       debugLog(`Successfully submitted ${description} to Hunyuan3D Mini Turbo`);
     }
   } catch (error) {
+    if (previewId)
+      await supabaseClient
+        .from('previews')
+        .update({ status: 'failure' })
+        .eq('id', previewId);
     debugLog(
       `Error creating Hunyuan preview: ${error instanceof Error ? error.message : String(error)}`,
     );

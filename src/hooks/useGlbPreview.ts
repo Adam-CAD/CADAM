@@ -1,10 +1,12 @@
+import { useConversation } from '@/contexts/ConversationContext';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
 
 export const useGlbPreview = ({ id }: { id?: string }) => {
+  const { share } = useConversation();
   const query = useQuery({
-    queryKey: ['preview', id],
-    enabled: !!id,
+    queryKey: ['preview', id, ...(share ? [share.key] : [])],
+    enabled: !!id && !share,
     queryFn: async () => {
       if (!id) return null;
 
