@@ -1,3 +1,4 @@
+import { setConversationPrivacy } from '@/services/conversationService';
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -210,23 +211,7 @@ export function HistoryView() {
   });
 
   const togglePrivacy = useMutation({
-    mutationFn: async ({
-      conversationId,
-      newPrivacy,
-    }: {
-      conversationId: string;
-      newPrivacy: 'public' | 'private';
-    }) => {
-      const { data, error } = await supabase
-        .from('conversations')
-        .update({ privacy: newPrivacy })
-        .eq('id', conversationId)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: setConversationPrivacy,
     onMutate: async ({ conversationId, newPrivacy }) => {
       await queryClient.cancelQueries({ queryKey: ['conversations'] });
       const previousConversations = queryClient.getQueryData(['conversations']);

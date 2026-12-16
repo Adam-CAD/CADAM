@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createServer } from 'vite';
 import type { SharedConversation } from '../shared/share';
 import type { GenerationStatus } from '../shared/types';
-import { shareRefetchInterval } from '../src/hooks/sharedAssets';
+import { ShareNotFound, shareRefetchInterval } from '../src/hooks/sharedAssets';
 
 const conversation: SharedConversation['conversation'] = {
   id: 'chat',
@@ -41,7 +41,7 @@ function snapshot(
   };
 }
 
-test('the canonical share query polls while either asset type is pending and stops on errors', () => {
+test('the canonical share query polls while either asset type is pending and stops on revocation', () => {
   for (const [image, mesh, expected] of [
     ['pending', 'success', 3000],
     ['success', 'pending', 3000],
@@ -49,14 +49,26 @@ test('the canonical share query polls while either asset type is pending and sto
   ] as const) {
     assert.equal(
       shareRefetchInterval({
-        state: { data: snapshot(image, mesh), status: 'success' },
+        state: { data: snapshot(image, mesh), error: null },
       }),
       expected,
     );
   }
   assert.equal(
     shareRefetchInterval({
-      state: { data: snapshot('pending', 'pending'), status: 'error' },
+      state: {
+        data: snapshot('success', 'pending'),
+        error: new Error('Unavailable'),
+      },
+    }),
+    3000,
+  );
+  assert.equal(
+    shareRefetchInterval({
+      state: {
+        data: snapshot('pending', 'pending'),
+        error: new ShareNotFound(),
+      },
     }),
     false,
   );

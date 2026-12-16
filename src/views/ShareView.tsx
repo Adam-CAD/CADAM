@@ -5,7 +5,7 @@ import { ParameterSheetContent } from '@/components/parameter/ParameterSheetCont
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { MeshPreview } from '@/components/viewer/MeshPreview';
 import { OpenSCADPreview } from '@/components/viewer/OpenSCADViewer';
-import { shareRefetchInterval } from '@/hooks/sharedAssets';
+import { ShareNotFound, shareRefetchInterval } from '@/hooks/sharedAssets';
 import { ConversationContext } from '@/contexts/ConversationContext';
 import { messageRowToChatMessage } from '@/lib/aiMessages';
 import { loadShare } from '@/services/share';
@@ -49,11 +49,11 @@ export default function ShareView() {
     typeof window === 'undefined'
       ? null
       : sessionStorage.getItem(`cadam-share:${conversationId}`);
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['shared-conversation', conversationId, key],
     enabled: !!key,
     queryFn: () => loadShare({ conversationId, key: key ?? '' }),
-    retry: false,
+    retry: (attempt, error) => !(error instanceof ShareNotFound) && attempt < 2,
     refetchInterval: shareRefetchInterval,
   });
 
@@ -65,7 +65,18 @@ export default function ShareView() {
     );
   }
 
-  if (!key || !data || isError) {
+  if (key && !data && error && !(error instanceof ShareNotFound)) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 text-adam-text-primary">
+        <span>Couldn’t load this conversation.</span>
+        <button className="underline" onClick={() => void refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (!key || !data || error instanceof ShareNotFound) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center bg-adam-bg-secondary-dark text-adam-text-primary">
         <span className="text-2xl font-medium">404</span>

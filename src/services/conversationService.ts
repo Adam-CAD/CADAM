@@ -16,6 +16,24 @@ const defaultConversation: Conversation = {
   settings: null,
 };
 
+export async function setConversationPrivacy({
+  conversationId,
+  newPrivacy,
+}: {
+  conversationId: string;
+  newPrivacy: 'public' | 'private';
+}) {
+  const { data, error } = await supabase
+    .from('conversations')
+    .update({ privacy: newPrivacy })
+    .eq('id', conversationId)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
 export function useConversation() {
   const { id: conversationId } = useParams({
     from: '/_layout/_auth/editor/$id',
@@ -57,7 +75,11 @@ export function useConversation() {
       mutationFn: async (conversation: Conversation) => {
         const { data, error } = await supabase
           .from('conversations')
-          .update(conversation)
+          .update({
+            title: conversation.title,
+            settings: conversation.settings,
+            current_message_leaf_id: conversation.current_message_leaf_id,
+          })
           .eq('id', conversation.id)
           .select()
           .single();
