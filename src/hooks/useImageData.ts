@@ -52,7 +52,10 @@ function useImageQueries(ids: string[], pollOwnedImages: boolean) {
         if (!blob) throw new Error('Failed to download image');
         const url = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
+          reader.onload = () => {
+            if (typeof reader.result === 'string') resolve(reader.result);
+            else reject(new Error('Failed to read image data URL'));
+          };
           reader.onerror = () => reject(reader.error);
           reader.readAsDataURL(blob);
         });

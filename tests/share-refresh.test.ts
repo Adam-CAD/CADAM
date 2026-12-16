@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createServer } from 'vite';
 import type { SharedConversation } from '../shared/share';
 import type { GenerationStatus } from '../shared/types';
-import { ShareNotFound, shareRefetchInterval } from '../src/hooks/sharedAssets';
+import { shareRefetchInterval } from '../src/hooks/sharedAssets';
 
 const conversation: SharedConversation['conversation'] = {
   id: 'chat',
@@ -49,49 +49,64 @@ test('the canonical share query polls while either asset type is pending and sto
   ] as const) {
     assert.equal(
       shareRefetchInterval({
-        state: { data: snapshot(image, mesh), error: null },
+        state: { data: snapshot(image, mesh) },
       }),
       expected,
     );
   }
-  assert.equal(
-    shareRefetchInterval({
-      state: {
-        data: snapshot('success', 'pending'),
-        error: new Error('Unavailable'),
-      },
-    }),
-    3000,
-  );
-  assert.equal(
-    shareRefetchInterval({
-      state: {
-        data: snapshot('pending', 'pending'),
-        error: new ShareNotFound(),
-      },
-    }),
-    false,
-  );
+  assert.equal(shareRefetchInterval({ state: { data: null } }), false);
 });
 
-test('image, image list and mesh hooks use each refreshed share snapshot', async (t) => {
+async function createShareTestServer() {
   // Use Vite for the same alias and import.meta.env handling as the browser.
-  const vite = await createServer({
+  return createServer({
     configFile: false,
     appType: 'custom',
     server: { middlewareMode: true, hmr: false, watch: null },
     resolve: { alias: { '@': resolve('src'), '@shared': resolve('shared') } },
   });
+}
+
+test('a 404 replaces the cached share even if a later request fails', async (t) => {
+  const vite = await createShareTestServer();
   t.after(() => vite.close());
-  const { ConversationContext } = (await vite.ssrLoadModule(
+  const { loadShare } = await vite.ssrLoadModule('/src/services/share.ts');
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const queryKey = ['shared-conversation', 'chat', 'fixture'];
+  const queryFn = () => loadShare({ conversationId: 'chat', key: 'fixture' });
+  const query = { queryKey, queryFn, retry: false };
+  let status = 503;
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(null, { status }),
+  );
+  const pending = snapshot('success', 'pending');
+  client.setQueryData(queryKey, pending);
+  await assert.rejects(client.fetchQuery(query));
+  assert.deepEqual(client.getQueryData(queryKey), pending);
+  status = 404;
+  assert.equal(await client.fetchQuery(query), null);
+  status = 503;
+  await assert.rejects(client.fetchQuery(query));
+  assert.equal(client.getQueryData(queryKey), null);
+});
+
+test('image, image list and mesh hooks use each refreshed share snapshot', async (t) => {
+  const vite = await createShareTestServer();
+  t.after(() => vite.close());
+  const { ConversationContext } = await vite.ssrLoadModule(
     '/src/contexts/ConversationContext.tsx',
-  )) as typeof import('../src/contexts/ConversationContext');
-  const { useImageData, useImagesData } = (await vite.ssrLoadModule(
+  );
+  const { useImageData, useImagesData } = await vite.ssrLoadModule(
     '/src/hooks/useImageData.ts',
-  )) as typeof import('../src/hooks/useImageData');
-  const { useMeshData } = (await vite.ssrLoadModule(
-    '/src/hooks/useMeshData.ts',
-  )) as typeof import('../src/hooks/useMeshData');
+  );
+  const { useMeshData } = await vite.ssrLoadModule('/src/hooks/useMeshData.ts');
+  assert.equal(typeof useImageData, 'function');
+  assert.equal(typeof useImagesData, 'function');
+  assert.equal(typeof useMeshData, 'function');
+  assert.ok(ConversationContext.Provider);
 
   const client = new QueryClient();
   t.after(() => client.clear());
