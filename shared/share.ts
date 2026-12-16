@@ -1,15 +1,15 @@
 import { z } from 'zod';
-import type { Conversation, Message, MeshData, Prompt } from './types';
+import type { Conversation, Message, MeshData } from './types';
 import type { Database } from './database';
 
 export const shareRequest = z.object({
   conversationId: z.string().uuid(),
 });
 
-export type SharedImage = Omit<
+export type SharedImage = Pick<
   Database['public']['Tables']['images']['Row'],
-  'prompt' | 'image_generation_call_id'
-> & { prompt: Prompt };
+  'id' | 'user_id' | 'conversation_id' | 'created_at' | 'status' | 'prompt'
+>;
 export type SharedConversation = {
   conversation: Conversation;
   messages: Message[];
