@@ -1,3 +1,4 @@
+import { ShareNotFound } from '@/hooks/sharedAssets';
 import type { ShareCredentials, SharedConversation } from '@shared/share';
 import { apiUrl } from './api';
 
@@ -8,6 +9,7 @@ async function postShare(path: string, body: ShareCredentials) {
     body: JSON.stringify(body),
     cache: 'no-store',
   });
+  if (response.status === 404) throw new ShareNotFound();
   if (!response.ok) throw new Error('Shared conversation unavailable');
   return response;
 }

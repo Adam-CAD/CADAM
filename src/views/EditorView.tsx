@@ -92,7 +92,11 @@ export default function EditorView() {
       mutationFn: async (conversation: Conversation) => {
         const { data, error } = await supabase
           .from('conversations')
-          .update(conversation)
+          .update({
+            title: conversation.title,
+            settings: conversation.settings,
+            current_message_leaf_id: conversation.current_message_leaf_id,
+          })
           .eq('id', conversation.id)
           .select()
           .single()
@@ -586,13 +590,6 @@ function ConversationEditor() {
     [activePreview, isChatStreaming, drainParameterWrites],
   );
 
-  const updatePrivacy = useCallback(
-    (privacy: 'public' | 'private') => {
-      updateConversation?.({ ...conversation, privacy });
-    },
-    [conversation, updateConversation],
-  );
-
   // Latest preview in the *persisted* branch — used as the share-popover
   // fallback before the user has clicked any artifact and before any
   // streaming completes (ChatSession's onToolCall auto-switches once a
@@ -672,7 +669,6 @@ function ConversationEditor() {
                     linkKey={conversation.link_key}
                     conversationId={conversation.id}
                     privacy={conversation.privacy}
-                    onPrivacyChange={updatePrivacy}
                     meshId={
                       sharePreview?.type === 'mesh'
                         ? sharePreview.meshId

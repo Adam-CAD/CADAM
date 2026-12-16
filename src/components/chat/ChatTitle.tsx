@@ -82,13 +82,6 @@ export function ChatTitle({
     }
   };
 
-  const handlePrivacyChange = (privacy: 'public' | 'private') => {
-    updateConversation?.({
-      ...conversation,
-      privacy,
-    });
-  };
-
   return (
     <>
       <AnimatePresence mode="wait" initial={false}>
@@ -191,7 +184,6 @@ export function ChatTitle({
                         linkKey={conversation.link_key}
                         conversationId={conversation.id}
                         privacy={conversation.privacy}
-                        onPrivacyChange={handlePrivacyChange}
                         meshId={activeMeshId ?? undefined}
                         openscadCode={activeOpenscadCode ?? undefined}
                       />

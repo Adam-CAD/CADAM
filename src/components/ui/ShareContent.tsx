@@ -13,14 +13,15 @@ import {
 } from '@/utils/shareUtils';
 import { MeshGifPreview } from '../viewer/MeshGifPreview';
 import { OpenSCADGifPreview } from '../viewer/OpenSCADGifPreview';
-import { cn } from '@/lib/utils';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from '@/hooks/use-toast';
+import { setConversationPrivacy } from '@/services/conversationService';
 import type React from 'react';
 
 type ShareContentProps = {
   conversationId: string;
   linkKey?: string;
   privacy: 'public' | 'private';
-  onPrivacyChange: (privacy: 'public' | 'private') => void;
   meshId?: string;
   openscadCode?: string;
 };
@@ -29,7 +30,6 @@ export function ShareContent({
   conversationId,
   linkKey,
   privacy,
-  onPrivacyChange,
   meshId,
   openscadCode,
 }: ShareContentProps) {
@@ -42,20 +42,40 @@ export function ShareContent({
     null,
   );
 
-  const shareLink = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/share/${conversationId}#${linkKey}`;
+  const queryClient = useQueryClient();
+  const linkFor = (key: string) =>
+    `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/share/${conversationId}#${key}`;
   const isPublic = privacy === 'public';
+  const shareLink = isPublic && linkKey ? linkFor(linkKey) : null;
 
-  const copyToClipboard = () => {
-    if (!linkKey) return;
-    navigator.clipboard.writeText(shareLink);
-    setJustCopied(true);
-    setTimeout(() => setJustCopied(false), 2000);
+  const copyToClipboard = async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setJustCopied(true);
+      setTimeout(() => setJustCopied(false), 2000);
+    } catch {
+      toast({
+        title: 'Couldn’t copy the link. Select the link to copy it manually.',
+      });
+    }
   };
 
-  const handlePublicClick = () => {
-    onPrivacyChange('public');
-    copyToClipboard();
-  };
+  const { mutate: changePrivacy, isPending } = useMutation({
+    mutationFn: (newPrivacy: 'public' | 'private') =>
+      setConversationPrivacy({ conversationId, newPrivacy }),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['conversation', saved.id], saved);
+      void queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      if (saved.privacy === 'public')
+        void copyToClipboard(linkFor(saved.link_key));
+      else setJustCopied(false);
+    },
+    onError: () =>
+      toast({
+        title: 'Couldn’t change sharing. Please try again.',
+        variant: 'destructive',
+      }),
+  });
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -113,47 +133,43 @@ export function ShareContent({
           </Suspense>
         ) : null}
 
-        <div
-          className={cn(
-            'flex w-full flex-col gap-6 overflow-hidden transition-all duration-300 ease-in-out',
-            isPublic && 'h-44 opacity-100',
-            !isPublic && 'h-0 opacity-0',
-          )}
-        >
-          <div className="flex w-full items-center justify-between gap-4 rounded-full bg-adam-neutral-950 py-2 pl-6 pr-3">
-            <span className="ph-no-capture ph-mask line-clamp-1 text-sm text-adam-neutral-100">
-              {shareLink}
-            </span>
-            <button
-              onClick={copyToClipboard}
-              className="flex items-center gap-2 rounded-full border-2 border-black bg-white px-4 py-2 text-sm font-medium text-black focus:outline-none"
-            >
-              {justCopied ? (
-                <ClipboardCheck className="h-4 w-4" />
-              ) : (
-                <CopyIcon className="h-4 w-4" />
-              )}
-              {justCopied ? 'Copied!' : 'Copy'}
-            </button>
+        {shareLink && !isPending && (
+          <div className="flex w-full flex-col gap-6">
+            <div className="flex w-full items-center justify-between gap-4 rounded-full bg-adam-neutral-950 py-2 pl-6 pr-3">
+              <span className="ph-no-capture ph-mask line-clamp-1 text-sm text-adam-neutral-100">
+                {shareLink}
+              </span>
+              <button
+                onClick={() => void copyToClipboard(shareLink)}
+                className="flex items-center gap-2 rounded-full border-2 border-black bg-white px-4 py-2 text-sm font-medium text-black focus:outline-none"
+              >
+                {justCopied ? (
+                  <ClipboardCheck className="h-4 w-4" />
+                ) : (
+                  <CopyIcon className="h-4 w-4" />
+                )}
+                {justCopied ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
+            <div className="grid w-full grid-cols-3 justify-between text-adam-neutral-300">
+              <ShareButton
+                label="WhatsApp"
+                onClick={() => handleWhatsAppShare(shareLink)}
+                icon={<WhatsAppIcon className="h-5 w-5" />}
+              />
+              <ShareButton
+                label="X"
+                onClick={() => handleTwitterShare(shareLink)}
+                icon={<TwitterIcon className="h-5 w-5" />}
+              />
+              <ShareButton
+                label="Facebook"
+                onClick={() => handleFacebookShare(shareLink)}
+                icon={<FacebookIcon className="h-5 w-5" />}
+              />
+            </div>
           </div>
-          <div className="grid w-full grid-cols-3 justify-between text-adam-neutral-300">
-            <ShareButton
-              label="WhatsApp"
-              onClick={() => handleWhatsAppShare(shareLink)}
-              icon={<WhatsAppIcon className="h-5 w-5" />}
-            />
-            <ShareButton
-              label="X"
-              onClick={() => handleTwitterShare(shareLink)}
-              icon={<TwitterIcon className="h-5 w-5" />}
-            />
-            <ShareButton
-              label="Facebook"
-              onClick={() => handleFacebookShare(shareLink)}
-              icon={<FacebookIcon className="h-5 w-5" />}
-            />
-          </div>
-        </div>
+        )}
       </div>
 
       {readyToDownload && (meshId || openscadCode) ? (
@@ -184,12 +200,17 @@ export function ShareContent({
       {isPublic ? (
         <Button
           variant="destructive"
-          onClick={() => onPrivacyChange('private')}
+          disabled={isPending}
+          onClick={() => changePrivacy('private')}
         >
           Make Private
         </Button>
       ) : (
-        <Button variant="light" disabled={!linkKey} onClick={handlePublicClick}>
+        <Button
+          variant="light"
+          disabled={isPending}
+          onClick={() => changePrivacy('public')}
+        >
           Share
         </Button>
       )}
