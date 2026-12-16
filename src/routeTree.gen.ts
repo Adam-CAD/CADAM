@@ -8,311 +8,301 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root';
-import { Route as UpdatePasswordRouteImport } from './routes/update-password';
-import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service';
-import { Route as SignupEmailRouteImport } from './routes/signup-email';
-import { Route as SignupRouteImport } from './routes/signup';
-import { Route as SigninRouteImport } from './routes/signin';
-import { Route as ResetPasswordRouteImport } from './routes/reset-password';
-import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy';
-import { Route as ConfirmEmailRouteImport } from './routes/confirm-email';
-import { Route as LayoutRouteImport } from './routes/_layout';
-import { Route as LayoutIndexRouteImport } from './routes/_layout/index';
-import { Route as AssetsSplatRouteImport } from './routes/assets.$';
-import { Route as ApiInternalExpireMultiviewRouteImport } from './routes/api/internal/expire-multiview';
-import { Route as ApiShareRouteImport } from './routes/api/share';
-import { Route as ApiShareAssetRouteImport } from './routes/api/share-asset';
-import { Route as ApiTitleGeneratorRouteImport } from './routes/api/title-generator';
-import { Route as ApiPromptGeneratorRouteImport } from './routes/api/prompt-generator';
-import { Route as ApiParametricChatRouteImport } from './routes/api/parametric-chat';
-import { Route as ApiMeshRouteImport } from './routes/api/mesh';
-import { Route as ApiFalWebhookRouteImport } from './routes/api/fal-webhook';
-import { Route as ApiDeleteUserRouteImport } from './routes/api/delete-user';
-import { Route as ApiCreativeChatRouteImport } from './routes/api/creative-chat';
-import { Route as ApiBillingStatusRouteImport } from './routes/api/billing-status';
-import { Route as ApiBillingProductsRouteImport } from './routes/api/billing-products';
-import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing-checkout';
-import { Route as LayoutSubscriptionRouteImport } from './routes/_layout/subscription';
-import { Route as LayoutAuthRouteImport } from './routes/_layout/_auth';
-import { Route as LayoutSplatRouteImport } from './routes/_layout/$';
-import { Route as ApiJacksonPollockSplatRouteImport } from './routes/api/jackson-pollock/$';
-import { Route as LayoutShareIdRouteImport } from './routes/_layout/share/$id';
-import { Route as LayoutAuthSettingsRouteImport } from './routes/_layout/_auth/settings';
-import { Route as LayoutAuthHistoryRouteImport } from './routes/_layout/_auth/history';
-import { Route as ApiInternalAccountDeleteRouteImport } from './routes/api/internal/account/delete';
-import { Route as LayoutAuthEditorIdRouteImport } from './routes/_layout/_auth/editor/$id';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SigninRouteImport } from './routes/signin'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as SignupEmailRouteImport } from './routes/signup-email'
+import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
+import { Route as UpdatePasswordRouteImport } from './routes/update-password'
+import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
+import { Route as LayoutSplatRouteImport } from './routes/_layout/$'
+import { Route as LayoutAuthRouteImport } from './routes/_layout/_auth'
+import { Route as LayoutSubscriptionRouteImport } from './routes/_layout/subscription'
+import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing-checkout'
+import { Route as ApiBillingProductsRouteImport } from './routes/api/billing-products'
+import { Route as ApiBillingStatusRouteImport } from './routes/api/billing-status'
+import { Route as ApiCreativeChatRouteImport } from './routes/api/creative-chat'
+import { Route as ApiDeleteUserRouteImport } from './routes/api/delete-user'
+import { Route as ApiFalWebhookRouteImport } from './routes/api/fal-webhook'
+import { Route as ApiMeshRouteImport } from './routes/api/mesh'
+import { Route as ApiParametricChatRouteImport } from './routes/api/parametric-chat'
+import { Route as ApiPromptGeneratorRouteImport } from './routes/api/prompt-generator'
+import { Route as ApiShareRouteImport } from './routes/api/share'
+import { Route as ApiShareAssetRouteImport } from './routes/api/share-asset'
+import { Route as ApiTitleGeneratorRouteImport } from './routes/api/title-generator'
+import { Route as AssetsSplatRouteImport } from './routes/assets.$'
+import { Route as LayoutAuthHistoryRouteImport } from './routes/_layout/_auth/history'
+import { Route as LayoutAuthSettingsRouteImport } from './routes/_layout/_auth/settings'
+import { Route as LayoutShareIdRouteImport } from './routes/_layout/share/$id'
+import { Route as ApiJacksonPollockSplatRouteImport } from './routes/api/jackson-pollock/$'
+import { Route as LayoutAuthEditorIdRouteImport } from './routes/_layout/_auth/editor/$id'
+import { Route as ApiInternalAccountDeleteRouteImport } from './routes/api/internal/account/delete'
 
-const UpdatePasswordRoute = UpdatePasswordRouteImport.update({
-  id: '/update-password',
-  path: '/update-password',
+const LayoutRoute = LayoutRouteImport.update({
+  id: '/_layout',
   getParentRoute: () => rootRouteImport,
-} as any);
-const TermsOfServiceRoute = TermsOfServiceRouteImport.update({
-  id: '/terms-of-service',
-  path: '/terms-of-service',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SignupEmailRoute = SignupEmailRouteImport.update({
-  id: '/signup-email',
-  path: '/signup-email',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SignupRoute = SignupRouteImport.update({
-  id: '/signup',
-  path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const SigninRoute = SigninRouteImport.update({
-  id: '/signin',
-  path: '/signin',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
-  id: '/privacy-policy',
-  path: '/privacy-policy',
-  getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
   id: '/confirm-email',
   path: '/confirm-email',
   getParentRoute: () => rootRouteImport,
-} as any);
-const LayoutRoute = LayoutRouteImport.update({
-  id: '/_layout',
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SigninRoute = SigninRouteImport.update({
+  id: '/signin',
+  path: '/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupEmailRoute = SignupEmailRouteImport.update({
+  id: '/signup-email',
+  path: '/signup-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsOfServiceRoute = TermsOfServiceRouteImport.update({
+  id: '/terms-of-service',
+  path: '/terms-of-service',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpdatePasswordRoute = UpdatePasswordRouteImport.update({
+  id: '/update-password',
+  path: '/update-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LayoutIndexRoute = LayoutIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => LayoutRoute,
-} as any);
-const AssetsSplatRoute = AssetsSplatRouteImport.update({
-  id: '/assets/$',
-  path: '/assets/$',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiInternalExpireMultiviewRoute =
-  ApiInternalExpireMultiviewRouteImport.update({
-    id: '/api/internal/expire-multiview',
-    path: '/api/internal/expire-multiview',
-    getParentRoute: () => rootRouteImport,
-  } as any);
-const ApiShareRoute = ApiShareRouteImport.update({
-  id: '/api/share',
-  path: '/api/share',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiShareAssetRoute = ApiShareAssetRouteImport.update({
-  id: '/api/share-asset',
-  path: '/api/share-asset',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiTitleGeneratorRoute = ApiTitleGeneratorRouteImport.update({
-  id: '/api/title-generator',
-  path: '/api/title-generator',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiPromptGeneratorRoute = ApiPromptGeneratorRouteImport.update({
-  id: '/api/prompt-generator',
-  path: '/api/prompt-generator',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiParametricChatRoute = ApiParametricChatRouteImport.update({
-  id: '/api/parametric-chat',
-  path: '/api/parametric-chat',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiMeshRoute = ApiMeshRouteImport.update({
-  id: '/api/mesh',
-  path: '/api/mesh',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiFalWebhookRoute = ApiFalWebhookRouteImport.update({
-  id: '/api/fal-webhook',
-  path: '/api/fal-webhook',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiDeleteUserRoute = ApiDeleteUserRouteImport.update({
-  id: '/api/delete-user',
-  path: '/api/delete-user',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiCreativeChatRoute = ApiCreativeChatRouteImport.update({
-  id: '/api/creative-chat',
-  path: '/api/creative-chat',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiBillingStatusRoute = ApiBillingStatusRouteImport.update({
-  id: '/api/billing-status',
-  path: '/api/billing-status',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiBillingProductsRoute = ApiBillingProductsRouteImport.update({
-  id: '/api/billing-products',
-  path: '/api/billing-products',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
-  id: '/api/billing-checkout',
-  path: '/api/billing-checkout',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const LayoutSubscriptionRoute = LayoutSubscriptionRouteImport.update({
-  id: '/subscription',
-  path: '/subscription',
-  getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutAuthRoute = LayoutAuthRouteImport.update({
-  id: '/_auth',
-  getParentRoute: () => LayoutRoute,
-} as any);
+} as any)
 const LayoutSplatRoute = LayoutSplatRouteImport.update({
   id: '/$',
   path: '/$',
   getParentRoute: () => LayoutRoute,
-} as any);
-const ApiJacksonPollockSplatRoute = ApiJacksonPollockSplatRouteImport.update({
-  id: '/api/jackson-pollock/$',
-  path: '/api/jackson-pollock/$',
-  getParentRoute: () => rootRouteImport,
-} as any);
-const LayoutShareIdRoute = LayoutShareIdRouteImport.update({
-  id: '/share/$id',
-  path: '/share/$id',
+} as any)
+const LayoutAuthRoute = LayoutAuthRouteImport.update({
+  id: '/_auth',
   getParentRoute: () => LayoutRoute,
-} as any);
-const LayoutAuthSettingsRoute = LayoutAuthSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => LayoutAuthRoute,
-} as any);
+} as any)
+const LayoutSubscriptionRoute = LayoutSubscriptionRouteImport.update({
+  id: '/subscription',
+  path: '/subscription',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
+  id: '/api/billing-checkout',
+  path: '/api/billing-checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingProductsRoute = ApiBillingProductsRouteImport.update({
+  id: '/api/billing-products',
+  path: '/api/billing-products',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingStatusRoute = ApiBillingStatusRouteImport.update({
+  id: '/api/billing-status',
+  path: '/api/billing-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCreativeChatRoute = ApiCreativeChatRouteImport.update({
+  id: '/api/creative-chat',
+  path: '/api/creative-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDeleteUserRoute = ApiDeleteUserRouteImport.update({
+  id: '/api/delete-user',
+  path: '/api/delete-user',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFalWebhookRoute = ApiFalWebhookRouteImport.update({
+  id: '/api/fal-webhook',
+  path: '/api/fal-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMeshRoute = ApiMeshRouteImport.update({
+  id: '/api/mesh',
+  path: '/api/mesh',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiParametricChatRoute = ApiParametricChatRouteImport.update({
+  id: '/api/parametric-chat',
+  path: '/api/parametric-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPromptGeneratorRoute = ApiPromptGeneratorRouteImport.update({
+  id: '/api/prompt-generator',
+  path: '/api/prompt-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShareRoute = ApiShareRouteImport.update({
+  id: '/api/share',
+  path: '/api/share',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShareAssetRoute = ApiShareAssetRouteImport.update({
+  id: '/api/share-asset',
+  path: '/api/share-asset',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTitleGeneratorRoute = ApiTitleGeneratorRouteImport.update({
+  id: '/api/title-generator',
+  path: '/api/title-generator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssetsSplatRoute = AssetsSplatRouteImport.update({
+  id: '/assets/$',
+  path: '/assets/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LayoutAuthHistoryRoute = LayoutAuthHistoryRouteImport.update({
   id: '/history',
   path: '/history',
   getParentRoute: () => LayoutAuthRoute,
-} as any);
+} as any)
+const LayoutAuthSettingsRoute = LayoutAuthSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => LayoutAuthRoute,
+} as any)
+const LayoutShareIdRoute = LayoutShareIdRouteImport.update({
+  id: '/share/$id',
+  path: '/share/$id',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const ApiJacksonPollockSplatRoute = ApiJacksonPollockSplatRouteImport.update({
+  id: '/api/jackson-pollock/$',
+  path: '/api/jackson-pollock/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LayoutAuthEditorIdRoute = LayoutAuthEditorIdRouteImport.update({
+  id: '/editor/$id',
+  path: '/editor/$id',
+  getParentRoute: () => LayoutAuthRoute,
+} as any)
 const ApiInternalAccountDeleteRoute =
   ApiInternalAccountDeleteRouteImport.update({
     id: '/api/internal/account/delete',
     path: '/api/internal/account/delete',
     getParentRoute: () => rootRouteImport,
-  } as any);
-const LayoutAuthEditorIdRoute = LayoutAuthEditorIdRouteImport.update({
-  id: '/editor/$id',
-  path: '/editor/$id',
-  getParentRoute: () => LayoutAuthRoute,
-} as any);
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof LayoutIndexRoute;
-  '/confirm-email': typeof ConfirmEmailRoute;
-  '/privacy-policy': typeof PrivacyPolicyRoute;
-  '/reset-password': typeof ResetPasswordRoute;
-  '/signin': typeof SigninRoute;
-  '/signup': typeof SignupRoute;
-  '/signup-email': typeof SignupEmailRoute;
-  '/terms-of-service': typeof TermsOfServiceRoute;
-  '/update-password': typeof UpdatePasswordRoute;
-  '/$': typeof LayoutSplatRoute;
-  '/subscription': typeof LayoutSubscriptionRoute;
-  '/api/billing-checkout': typeof ApiBillingCheckoutRoute;
-  '/api/billing-products': typeof ApiBillingProductsRoute;
-  '/api/billing-status': typeof ApiBillingStatusRoute;
-  '/api/creative-chat': typeof ApiCreativeChatRoute;
-  '/api/delete-user': typeof ApiDeleteUserRoute;
-  '/api/fal-webhook': typeof ApiFalWebhookRoute;
-  '/api/mesh': typeof ApiMeshRoute;
-  '/api/parametric-chat': typeof ApiParametricChatRoute;
-  '/api/prompt-generator': typeof ApiPromptGeneratorRoute;
-  '/api/internal/expire-multiview': typeof ApiInternalExpireMultiviewRoute;
-  '/api/share': typeof ApiShareRoute;
-  '/api/share-asset': typeof ApiShareAssetRoute;
-  '/api/title-generator': typeof ApiTitleGeneratorRoute;
-  '/assets/$': typeof AssetsSplatRoute;
-  '/history': typeof LayoutAuthHistoryRoute;
-  '/settings': typeof LayoutAuthSettingsRoute;
-  '/share/$id': typeof LayoutShareIdRoute;
-  '/api/jackson-pollock/$': typeof ApiJacksonPollockSplatRoute;
-  '/editor/$id': typeof LayoutAuthEditorIdRoute;
-  '/api/internal/account/delete': typeof ApiInternalAccountDeleteRoute;
+  '/': typeof LayoutIndexRoute
+  '/confirm-email': typeof ConfirmEmailRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signin': typeof SigninRoute
+  '/signup': typeof SignupRoute
+  '/signup-email': typeof SignupEmailRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
+  '/update-password': typeof UpdatePasswordRoute
+  '/$': typeof LayoutSplatRoute
+  '/subscription': typeof LayoutSubscriptionRoute
+  '/api/billing-checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing-products': typeof ApiBillingProductsRoute
+  '/api/billing-status': typeof ApiBillingStatusRoute
+  '/api/creative-chat': typeof ApiCreativeChatRoute
+  '/api/delete-user': typeof ApiDeleteUserRoute
+  '/api/fal-webhook': typeof ApiFalWebhookRoute
+  '/api/mesh': typeof ApiMeshRoute
+  '/api/parametric-chat': typeof ApiParametricChatRoute
+  '/api/prompt-generator': typeof ApiPromptGeneratorRoute
+  '/api/share': typeof ApiShareRoute
+  '/api/share-asset': typeof ApiShareAssetRoute
+  '/api/title-generator': typeof ApiTitleGeneratorRoute
+  '/assets/$': typeof AssetsSplatRoute
+  '/history': typeof LayoutAuthHistoryRoute
+  '/settings': typeof LayoutAuthSettingsRoute
+  '/share/$id': typeof LayoutShareIdRoute
+  '/api/jackson-pollock/$': typeof ApiJacksonPollockSplatRoute
+  '/editor/$id': typeof LayoutAuthEditorIdRoute
+  '/api/internal/account/delete': typeof ApiInternalAccountDeleteRoute
 }
 export interface FileRoutesByTo {
-  '/confirm-email': typeof ConfirmEmailRoute;
-  '/privacy-policy': typeof PrivacyPolicyRoute;
-  '/reset-password': typeof ResetPasswordRoute;
-  '/signin': typeof SigninRoute;
-  '/signup': typeof SignupRoute;
-  '/signup-email': typeof SignupEmailRoute;
-  '/terms-of-service': typeof TermsOfServiceRoute;
-  '/update-password': typeof UpdatePasswordRoute;
-  '/$': typeof LayoutSplatRoute;
-  '/': typeof LayoutIndexRoute;
-  '/subscription': typeof LayoutSubscriptionRoute;
-  '/api/billing-checkout': typeof ApiBillingCheckoutRoute;
-  '/api/billing-products': typeof ApiBillingProductsRoute;
-  '/api/billing-status': typeof ApiBillingStatusRoute;
-  '/api/creative-chat': typeof ApiCreativeChatRoute;
-  '/api/delete-user': typeof ApiDeleteUserRoute;
-  '/api/fal-webhook': typeof ApiFalWebhookRoute;
-  '/api/mesh': typeof ApiMeshRoute;
-  '/api/parametric-chat': typeof ApiParametricChatRoute;
-  '/api/prompt-generator': typeof ApiPromptGeneratorRoute;
-  '/api/internal/expire-multiview': typeof ApiInternalExpireMultiviewRoute;
-  '/api/share': typeof ApiShareRoute;
-  '/api/share-asset': typeof ApiShareAssetRoute;
-  '/api/title-generator': typeof ApiTitleGeneratorRoute;
-  '/assets/$': typeof AssetsSplatRoute;
-  '/history': typeof LayoutAuthHistoryRoute;
-  '/settings': typeof LayoutAuthSettingsRoute;
-  '/share/$id': typeof LayoutShareIdRoute;
-  '/api/jackson-pollock/$': typeof ApiJacksonPollockSplatRoute;
-  '/editor/$id': typeof LayoutAuthEditorIdRoute;
-  '/api/internal/account/delete': typeof ApiInternalAccountDeleteRoute;
+  '/confirm-email': typeof ConfirmEmailRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signin': typeof SigninRoute
+  '/signup': typeof SignupRoute
+  '/signup-email': typeof SignupEmailRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
+  '/update-password': typeof UpdatePasswordRoute
+  '/$': typeof LayoutSplatRoute
+  '/': typeof LayoutIndexRoute
+  '/subscription': typeof LayoutSubscriptionRoute
+  '/api/billing-checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing-products': typeof ApiBillingProductsRoute
+  '/api/billing-status': typeof ApiBillingStatusRoute
+  '/api/creative-chat': typeof ApiCreativeChatRoute
+  '/api/delete-user': typeof ApiDeleteUserRoute
+  '/api/fal-webhook': typeof ApiFalWebhookRoute
+  '/api/mesh': typeof ApiMeshRoute
+  '/api/parametric-chat': typeof ApiParametricChatRoute
+  '/api/prompt-generator': typeof ApiPromptGeneratorRoute
+  '/api/share': typeof ApiShareRoute
+  '/api/share-asset': typeof ApiShareAssetRoute
+  '/api/title-generator': typeof ApiTitleGeneratorRoute
+  '/assets/$': typeof AssetsSplatRoute
+  '/history': typeof LayoutAuthHistoryRoute
+  '/settings': typeof LayoutAuthSettingsRoute
+  '/share/$id': typeof LayoutShareIdRoute
+  '/api/jackson-pollock/$': typeof ApiJacksonPollockSplatRoute
+  '/editor/$id': typeof LayoutAuthEditorIdRoute
+  '/api/internal/account/delete': typeof ApiInternalAccountDeleteRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/_layout': typeof LayoutRouteWithChildren;
-  '/confirm-email': typeof ConfirmEmailRoute;
-  '/privacy-policy': typeof PrivacyPolicyRoute;
-  '/reset-password': typeof ResetPasswordRoute;
-  '/signin': typeof SigninRoute;
-  '/signup': typeof SignupRoute;
-  '/signup-email': typeof SignupEmailRoute;
-  '/terms-of-service': typeof TermsOfServiceRoute;
-  '/update-password': typeof UpdatePasswordRoute;
-  '/_layout/$': typeof LayoutSplatRoute;
-  '/_layout/_auth': typeof LayoutAuthRouteWithChildren;
-  '/_layout/subscription': typeof LayoutSubscriptionRoute;
-  '/api/billing-checkout': typeof ApiBillingCheckoutRoute;
-  '/api/billing-products': typeof ApiBillingProductsRoute;
-  '/api/billing-status': typeof ApiBillingStatusRoute;
-  '/api/creative-chat': typeof ApiCreativeChatRoute;
-  '/api/delete-user': typeof ApiDeleteUserRoute;
-  '/api/fal-webhook': typeof ApiFalWebhookRoute;
-  '/api/mesh': typeof ApiMeshRoute;
-  '/api/parametric-chat': typeof ApiParametricChatRoute;
-  '/api/prompt-generator': typeof ApiPromptGeneratorRoute;
-  '/api/internal/expire-multiview': typeof ApiInternalExpireMultiviewRoute;
-  '/api/share': typeof ApiShareRoute;
-  '/api/share-asset': typeof ApiShareAssetRoute;
-  '/api/title-generator': typeof ApiTitleGeneratorRoute;
-  '/assets/$': typeof AssetsSplatRoute;
-  '/_layout/': typeof LayoutIndexRoute;
-  '/_layout/_auth/history': typeof LayoutAuthHistoryRoute;
-  '/_layout/_auth/settings': typeof LayoutAuthSettingsRoute;
-  '/_layout/share/$id': typeof LayoutShareIdRoute;
-  '/api/jackson-pollock/$': typeof ApiJacksonPollockSplatRoute;
-  '/_layout/_auth/editor/$id': typeof LayoutAuthEditorIdRoute;
-  '/api/internal/account/delete': typeof ApiInternalAccountDeleteRoute;
+  __root__: typeof rootRouteImport
+  '/_layout': typeof LayoutRouteWithChildren
+  '/confirm-email': typeof ConfirmEmailRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signin': typeof SigninRoute
+  '/signup': typeof SignupRoute
+  '/signup-email': typeof SignupEmailRoute
+  '/terms-of-service': typeof TermsOfServiceRoute
+  '/update-password': typeof UpdatePasswordRoute
+  '/_layout/$': typeof LayoutSplatRoute
+  '/_layout/_auth': typeof LayoutAuthRouteWithChildren
+  '/_layout/subscription': typeof LayoutSubscriptionRoute
+  '/api/billing-checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing-products': typeof ApiBillingProductsRoute
+  '/api/billing-status': typeof ApiBillingStatusRoute
+  '/api/creative-chat': typeof ApiCreativeChatRoute
+  '/api/delete-user': typeof ApiDeleteUserRoute
+  '/api/fal-webhook': typeof ApiFalWebhookRoute
+  '/api/mesh': typeof ApiMeshRoute
+  '/api/parametric-chat': typeof ApiParametricChatRoute
+  '/api/prompt-generator': typeof ApiPromptGeneratorRoute
+  '/api/share': typeof ApiShareRoute
+  '/api/share-asset': typeof ApiShareAssetRoute
+  '/api/title-generator': typeof ApiTitleGeneratorRoute
+  '/assets/$': typeof AssetsSplatRoute
+  '/_layout/': typeof LayoutIndexRoute
+  '/_layout/_auth/history': typeof LayoutAuthHistoryRoute
+  '/_layout/_auth/settings': typeof LayoutAuthSettingsRoute
+  '/_layout/share/$id': typeof LayoutShareIdRoute
+  '/api/jackson-pollock/$': typeof ApiJacksonPollockSplatRoute
+  '/_layout/_auth/editor/$id': typeof LayoutAuthEditorIdRoute
+  '/api/internal/account/delete': typeof ApiInternalAccountDeleteRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/confirm-email'
@@ -334,7 +324,6 @@ export interface FileRouteTypes {
     | '/api/mesh'
     | '/api/parametric-chat'
     | '/api/prompt-generator'
-    | '/api/internal/expire-multiview'
     | '/api/share'
     | '/api/share-asset'
     | '/api/title-generator'
@@ -344,8 +333,8 @@ export interface FileRouteTypes {
     | '/share/$id'
     | '/api/jackson-pollock/$'
     | '/editor/$id'
-    | '/api/internal/account/delete';
-  fileRoutesByTo: FileRoutesByTo;
+    | '/api/internal/account/delete'
+  fileRoutesByTo: FileRoutesByTo
   to:
     | '/confirm-email'
     | '/privacy-policy'
@@ -367,7 +356,6 @@ export interface FileRouteTypes {
     | '/api/mesh'
     | '/api/parametric-chat'
     | '/api/prompt-generator'
-    | '/api/internal/expire-multiview'
     | '/api/share'
     | '/api/share-asset'
     | '/api/title-generator'
@@ -377,7 +365,7 @@ export interface FileRouteTypes {
     | '/share/$id'
     | '/api/jackson-pollock/$'
     | '/editor/$id'
-    | '/api/internal/account/delete';
+    | '/api/internal/account/delete'
   id:
     | '__root__'
     | '/_layout'
@@ -401,7 +389,6 @@ export interface FileRouteTypes {
     | '/api/mesh'
     | '/api/parametric-chat'
     | '/api/prompt-generator'
-    | '/api/internal/expire-multiview'
     | '/api/share'
     | '/api/share-asset'
     | '/api/title-generator'
@@ -412,295 +399,287 @@ export interface FileRouteTypes {
     | '/_layout/share/$id'
     | '/api/jackson-pollock/$'
     | '/_layout/_auth/editor/$id'
-    | '/api/internal/account/delete';
-  fileRoutesById: FileRoutesById;
+    | '/api/internal/account/delete'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  LayoutRoute: typeof LayoutRouteWithChildren;
-  ConfirmEmailRoute: typeof ConfirmEmailRoute;
-  PrivacyPolicyRoute: typeof PrivacyPolicyRoute;
-  ResetPasswordRoute: typeof ResetPasswordRoute;
-  SigninRoute: typeof SigninRoute;
-  SignupRoute: typeof SignupRoute;
-  SignupEmailRoute: typeof SignupEmailRoute;
-  TermsOfServiceRoute: typeof TermsOfServiceRoute;
-  UpdatePasswordRoute: typeof UpdatePasswordRoute;
-  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute;
-  ApiBillingProductsRoute: typeof ApiBillingProductsRoute;
-  ApiBillingStatusRoute: typeof ApiBillingStatusRoute;
-  ApiCreativeChatRoute: typeof ApiCreativeChatRoute;
-  ApiDeleteUserRoute: typeof ApiDeleteUserRoute;
-  ApiFalWebhookRoute: typeof ApiFalWebhookRoute;
-  ApiMeshRoute: typeof ApiMeshRoute;
-  ApiParametricChatRoute: typeof ApiParametricChatRoute;
-  ApiPromptGeneratorRoute: typeof ApiPromptGeneratorRoute;
-  ApiInternalExpireMultiviewRoute: typeof ApiInternalExpireMultiviewRoute;
-  ApiShareRoute: typeof ApiShareRoute;
-  ApiShareAssetRoute: typeof ApiShareAssetRoute;
-  ApiTitleGeneratorRoute: typeof ApiTitleGeneratorRoute;
-  AssetsSplatRoute: typeof AssetsSplatRoute;
-  ApiJacksonPollockSplatRoute: typeof ApiJacksonPollockSplatRoute;
-  ApiInternalAccountDeleteRoute: typeof ApiInternalAccountDeleteRoute;
+  LayoutRoute: typeof LayoutRouteWithChildren
+  ConfirmEmailRoute: typeof ConfirmEmailRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SigninRoute: typeof SigninRoute
+  SignupRoute: typeof SignupRoute
+  SignupEmailRoute: typeof SignupEmailRoute
+  TermsOfServiceRoute: typeof TermsOfServiceRoute
+  UpdatePasswordRoute: typeof UpdatePasswordRoute
+  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
+  ApiBillingProductsRoute: typeof ApiBillingProductsRoute
+  ApiBillingStatusRoute: typeof ApiBillingStatusRoute
+  ApiCreativeChatRoute: typeof ApiCreativeChatRoute
+  ApiDeleteUserRoute: typeof ApiDeleteUserRoute
+  ApiFalWebhookRoute: typeof ApiFalWebhookRoute
+  ApiMeshRoute: typeof ApiMeshRoute
+  ApiParametricChatRoute: typeof ApiParametricChatRoute
+  ApiPromptGeneratorRoute: typeof ApiPromptGeneratorRoute
+  ApiShareRoute: typeof ApiShareRoute
+  ApiShareAssetRoute: typeof ApiShareAssetRoute
+  ApiTitleGeneratorRoute: typeof ApiTitleGeneratorRoute
+  AssetsSplatRoute: typeof AssetsSplatRoute
+  ApiJacksonPollockSplatRoute: typeof ApiJacksonPollockSplatRoute
+  ApiInternalAccountDeleteRoute: typeof ApiInternalAccountDeleteRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/update-password': {
-      id: '/update-password';
-      path: '/update-password';
-      fullPath: '/update-password';
-      preLoaderRoute: typeof UpdatePasswordRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/terms-of-service': {
-      id: '/terms-of-service';
-      path: '/terms-of-service';
-      fullPath: '/terms-of-service';
-      preLoaderRoute: typeof TermsOfServiceRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/signup-email': {
-      id: '/signup-email';
-      path: '/signup-email';
-      fullPath: '/signup-email';
-      preLoaderRoute: typeof SignupEmailRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/signup': {
-      id: '/signup';
-      path: '/signup';
-      fullPath: '/signup';
-      preLoaderRoute: typeof SignupRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/signin': {
-      id: '/signin';
-      path: '/signin';
-      fullPath: '/signin';
-      preLoaderRoute: typeof SigninRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/reset-password': {
-      id: '/reset-password';
-      path: '/reset-password';
-      fullPath: '/reset-password';
-      preLoaderRoute: typeof ResetPasswordRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/privacy-policy': {
-      id: '/privacy-policy';
-      path: '/privacy-policy';
-      fullPath: '/privacy-policy';
-      preLoaderRoute: typeof PrivacyPolicyRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/confirm-email': {
-      id: '/confirm-email';
-      path: '/confirm-email';
-      fullPath: '/confirm-email';
-      preLoaderRoute: typeof ConfirmEmailRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     '/_layout': {
-      id: '/_layout';
-      path: '';
-      fullPath: '/';
-      preLoaderRoute: typeof LayoutRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/_layout'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-email': {
+      id: '/confirm-email'
+      path: '/confirm-email'
+      fullPath: '/confirm-email'
+      preLoaderRoute: typeof ConfirmEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signin': {
+      id: '/signin'
+      path: '/signin'
+      fullPath: '/signin'
+      preLoaderRoute: typeof SigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup-email': {
+      id: '/signup-email'
+      path: '/signup-email'
+      fullPath: '/signup-email'
+      preLoaderRoute: typeof SignupEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms-of-service': {
+      id: '/terms-of-service'
+      path: '/terms-of-service'
+      fullPath: '/terms-of-service'
+      preLoaderRoute: typeof TermsOfServiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/update-password': {
+      id: '/update-password'
+      path: '/update-password'
+      fullPath: '/update-password'
+      preLoaderRoute: typeof UpdatePasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_layout/': {
-      id: '/_layout/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof LayoutIndexRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    '/assets/$': {
-      id: '/assets/$';
-      path: '/assets/$';
-      fullPath: '/assets/$';
-      preLoaderRoute: typeof AssetsSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/internal/expire-multiview': {
-      id: '/api/internal/expire-multiview';
-      path: '/api/internal/expire-multiview';
-      fullPath: '/api/internal/expire-multiview';
-      preLoaderRoute: typeof ApiInternalExpireMultiviewRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/share': {
-      id: '/api/share';
-      path: '/api/share';
-      fullPath: '/api/share';
-      preLoaderRoute: typeof ApiShareRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/share-asset': {
-      id: '/api/share-asset';
-      path: '/api/share-asset';
-      fullPath: '/api/share-asset';
-      preLoaderRoute: typeof ApiShareAssetRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/title-generator': {
-      id: '/api/title-generator';
-      path: '/api/title-generator';
-      fullPath: '/api/title-generator';
-      preLoaderRoute: typeof ApiTitleGeneratorRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/prompt-generator': {
-      id: '/api/prompt-generator';
-      path: '/api/prompt-generator';
-      fullPath: '/api/prompt-generator';
-      preLoaderRoute: typeof ApiPromptGeneratorRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/parametric-chat': {
-      id: '/api/parametric-chat';
-      path: '/api/parametric-chat';
-      fullPath: '/api/parametric-chat';
-      preLoaderRoute: typeof ApiParametricChatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/mesh': {
-      id: '/api/mesh';
-      path: '/api/mesh';
-      fullPath: '/api/mesh';
-      preLoaderRoute: typeof ApiMeshRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/fal-webhook': {
-      id: '/api/fal-webhook';
-      path: '/api/fal-webhook';
-      fullPath: '/api/fal-webhook';
-      preLoaderRoute: typeof ApiFalWebhookRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/delete-user': {
-      id: '/api/delete-user';
-      path: '/api/delete-user';
-      fullPath: '/api/delete-user';
-      preLoaderRoute: typeof ApiDeleteUserRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/creative-chat': {
-      id: '/api/creative-chat';
-      path: '/api/creative-chat';
-      fullPath: '/api/creative-chat';
-      preLoaderRoute: typeof ApiCreativeChatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/billing-status': {
-      id: '/api/billing-status';
-      path: '/api/billing-status';
-      fullPath: '/api/billing-status';
-      preLoaderRoute: typeof ApiBillingStatusRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/billing-products': {
-      id: '/api/billing-products';
-      path: '/api/billing-products';
-      fullPath: '/api/billing-products';
-      preLoaderRoute: typeof ApiBillingProductsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/api/billing-checkout': {
-      id: '/api/billing-checkout';
-      path: '/api/billing-checkout';
-      fullPath: '/api/billing-checkout';
-      preLoaderRoute: typeof ApiBillingCheckoutRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/_layout/subscription': {
-      id: '/_layout/subscription';
-      path: '/subscription';
-      fullPath: '/subscription';
-      preLoaderRoute: typeof LayoutSubscriptionRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    '/_layout/_auth': {
-      id: '/_layout/_auth';
-      path: '';
-      fullPath: '/';
-      preLoaderRoute: typeof LayoutAuthRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
+      id: '/_layout/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof LayoutIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/$': {
-      id: '/_layout/$';
-      path: '/$';
-      fullPath: '/$';
-      preLoaderRoute: typeof LayoutSplatRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    '/api/jackson-pollock/$': {
-      id: '/api/jackson-pollock/$';
-      path: '/api/jackson-pollock/$';
-      fullPath: '/api/jackson-pollock/$';
-      preLoaderRoute: typeof ApiJacksonPollockSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    '/_layout/share/$id': {
-      id: '/_layout/share/$id';
-      path: '/share/$id';
-      fullPath: '/share/$id';
-      preLoaderRoute: typeof LayoutShareIdRouteImport;
-      parentRoute: typeof LayoutRoute;
-    };
-    '/_layout/_auth/settings': {
-      id: '/_layout/_auth/settings';
-      path: '/settings';
-      fullPath: '/settings';
-      preLoaderRoute: typeof LayoutAuthSettingsRouteImport;
-      parentRoute: typeof LayoutAuthRoute;
-    };
+      id: '/_layout/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof LayoutSplatRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/_auth': {
+      id: '/_layout/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof LayoutAuthRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/subscription': {
+      id: '/_layout/subscription'
+      path: '/subscription'
+      fullPath: '/subscription'
+      preLoaderRoute: typeof LayoutSubscriptionRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/api/billing-checkout': {
+      id: '/api/billing-checkout'
+      path: '/api/billing-checkout'
+      fullPath: '/api/billing-checkout'
+      preLoaderRoute: typeof ApiBillingCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing-products': {
+      id: '/api/billing-products'
+      path: '/api/billing-products'
+      fullPath: '/api/billing-products'
+      preLoaderRoute: typeof ApiBillingProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing-status': {
+      id: '/api/billing-status'
+      path: '/api/billing-status'
+      fullPath: '/api/billing-status'
+      preLoaderRoute: typeof ApiBillingStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/creative-chat': {
+      id: '/api/creative-chat'
+      path: '/api/creative-chat'
+      fullPath: '/api/creative-chat'
+      preLoaderRoute: typeof ApiCreativeChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/delete-user': {
+      id: '/api/delete-user'
+      path: '/api/delete-user'
+      fullPath: '/api/delete-user'
+      preLoaderRoute: typeof ApiDeleteUserRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/fal-webhook': {
+      id: '/api/fal-webhook'
+      path: '/api/fal-webhook'
+      fullPath: '/api/fal-webhook'
+      preLoaderRoute: typeof ApiFalWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mesh': {
+      id: '/api/mesh'
+      path: '/api/mesh'
+      fullPath: '/api/mesh'
+      preLoaderRoute: typeof ApiMeshRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/parametric-chat': {
+      id: '/api/parametric-chat'
+      path: '/api/parametric-chat'
+      fullPath: '/api/parametric-chat'
+      preLoaderRoute: typeof ApiParametricChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/prompt-generator': {
+      id: '/api/prompt-generator'
+      path: '/api/prompt-generator'
+      fullPath: '/api/prompt-generator'
+      preLoaderRoute: typeof ApiPromptGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/share': {
+      id: '/api/share'
+      path: '/api/share'
+      fullPath: '/api/share'
+      preLoaderRoute: typeof ApiShareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/share-asset': {
+      id: '/api/share-asset'
+      path: '/api/share-asset'
+      fullPath: '/api/share-asset'
+      preLoaderRoute: typeof ApiShareAssetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/title-generator': {
+      id: '/api/title-generator'
+      path: '/api/title-generator'
+      fullPath: '/api/title-generator'
+      preLoaderRoute: typeof ApiTitleGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assets/$': {
+      id: '/assets/$'
+      path: '/assets/$'
+      fullPath: '/assets/$'
+      preLoaderRoute: typeof AssetsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_layout/_auth/history': {
-      id: '/_layout/_auth/history';
-      path: '/history';
-      fullPath: '/history';
-      preLoaderRoute: typeof LayoutAuthHistoryRouteImport;
-      parentRoute: typeof LayoutAuthRoute;
-    };
-    '/api/internal/account/delete': {
-      id: '/api/internal/account/delete';
-      path: '/api/internal/account/delete';
-      fullPath: '/api/internal/account/delete';
-      preLoaderRoute: typeof ApiInternalAccountDeleteRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/_layout/_auth/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof LayoutAuthHistoryRouteImport
+      parentRoute: typeof LayoutAuthRoute
+    }
+    '/_layout/_auth/settings': {
+      id: '/_layout/_auth/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof LayoutAuthSettingsRouteImport
+      parentRoute: typeof LayoutAuthRoute
+    }
+    '/_layout/share/$id': {
+      id: '/_layout/share/$id'
+      path: '/share/$id'
+      fullPath: '/share/$id'
+      preLoaderRoute: typeof LayoutShareIdRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/api/jackson-pollock/$': {
+      id: '/api/jackson-pollock/$'
+      path: '/api/jackson-pollock/$'
+      fullPath: '/api/jackson-pollock/$'
+      preLoaderRoute: typeof ApiJacksonPollockSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_layout/_auth/editor/$id': {
-      id: '/_layout/_auth/editor/$id';
-      path: '/editor/$id';
-      fullPath: '/editor/$id';
-      preLoaderRoute: typeof LayoutAuthEditorIdRouteImport;
-      parentRoute: typeof LayoutAuthRoute;
-    };
+      id: '/_layout/_auth/editor/$id'
+      path: '/editor/$id'
+      fullPath: '/editor/$id'
+      preLoaderRoute: typeof LayoutAuthEditorIdRouteImport
+      parentRoute: typeof LayoutAuthRoute
+    }
+    '/api/internal/account/delete': {
+      id: '/api/internal/account/delete'
+      path: '/api/internal/account/delete'
+      fullPath: '/api/internal/account/delete'
+      preLoaderRoute: typeof ApiInternalAccountDeleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface LayoutAuthRouteChildren {
-  LayoutAuthHistoryRoute: typeof LayoutAuthHistoryRoute;
-  LayoutAuthSettingsRoute: typeof LayoutAuthSettingsRoute;
-  LayoutAuthEditorIdRoute: typeof LayoutAuthEditorIdRoute;
+  LayoutAuthHistoryRoute: typeof LayoutAuthHistoryRoute
+  LayoutAuthSettingsRoute: typeof LayoutAuthSettingsRoute
+  LayoutAuthEditorIdRoute: typeof LayoutAuthEditorIdRoute
 }
 
 const LayoutAuthRouteChildren: LayoutAuthRouteChildren = {
   LayoutAuthHistoryRoute: LayoutAuthHistoryRoute,
   LayoutAuthSettingsRoute: LayoutAuthSettingsRoute,
   LayoutAuthEditorIdRoute: LayoutAuthEditorIdRoute,
-};
+}
 
 const LayoutAuthRouteWithChildren = LayoutAuthRoute._addFileChildren(
   LayoutAuthRouteChildren,
-);
+)
 
 interface LayoutRouteChildren {
-  LayoutSplatRoute: typeof LayoutSplatRoute;
-  LayoutAuthRoute: typeof LayoutAuthRouteWithChildren;
-  LayoutSubscriptionRoute: typeof LayoutSubscriptionRoute;
-  LayoutIndexRoute: typeof LayoutIndexRoute;
-  LayoutShareIdRoute: typeof LayoutShareIdRoute;
+  LayoutSplatRoute: typeof LayoutSplatRoute
+  LayoutAuthRoute: typeof LayoutAuthRouteWithChildren
+  LayoutSubscriptionRoute: typeof LayoutSubscriptionRoute
+  LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutShareIdRoute: typeof LayoutShareIdRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -709,10 +688,10 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutSubscriptionRoute: LayoutSubscriptionRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutShareIdRoute: LayoutShareIdRoute,
-};
+}
 
 const LayoutRouteWithChildren =
-  LayoutRoute._addFileChildren(LayoutRouteChildren);
+  LayoutRoute._addFileChildren(LayoutRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
@@ -733,23 +712,22 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMeshRoute: ApiMeshRoute,
   ApiParametricChatRoute: ApiParametricChatRoute,
   ApiPromptGeneratorRoute: ApiPromptGeneratorRoute,
-  ApiInternalExpireMultiviewRoute: ApiInternalExpireMultiviewRoute,
   ApiShareRoute: ApiShareRoute,
   ApiShareAssetRoute: ApiShareAssetRoute,
   ApiTitleGeneratorRoute: ApiTitleGeneratorRoute,
   AssetsSplatRoute: AssetsSplatRoute,
   ApiJacksonPollockSplatRoute: ApiJacksonPollockSplatRoute,
   ApiInternalAccountDeleteRoute: ApiInternalAccountDeleteRoute,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()
 
-import type { getRouter } from './router.tsx';
-import type { createStart } from '@tanstack/react-start';
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
 declare module '@tanstack/react-start' {
   interface Register {
-    ssr: true;
-    router: Awaited<ReturnType<typeof getRouter>>;
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
   }
 }

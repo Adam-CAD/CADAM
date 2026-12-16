@@ -349,7 +349,6 @@ async function getRecentMeshPreview(
 let falConfigured = false;
 function ensureFalConfig() {
   if (falConfigured) return;
-  requiredEnv('FAL_WEBHOOK_USER_ID');
   fal.config({ credentials: requiredEnv('FAL_KEY') });
   falConfigured = true;
 }

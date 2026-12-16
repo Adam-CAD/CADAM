@@ -22,7 +22,6 @@ const payload = { model_glb: { url: modelUrl } };
 const callbackUrl = 'https://callback.invalid/cadam/api/fal-webhook';
 const keyPair = generateKeyPairSync('ed25519');
 const account = 'fixture-account';
-process.env.FAL_WEBHOOK_USER_ID = account;
 process.env.VITE_SUPABASE_URL = 'https://storage.invalid';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'local-test-only';
 
@@ -192,6 +191,9 @@ test('missing authentication and expired deliveries stop before any outbound cal
     ).status,
     401,
   );
+  const missingAccount = localDelivery(randomUUID());
+  missingAccount.headers.delete('x-fal-webhook-user-id');
+  assert.equal((await handleFalWebhookRequest(missingAccount)).status, 401);
   assert.equal(
     (await handleFalWebhookRequest(localDelivery(randomUUID(), 'OK', 600)))
       .status,
