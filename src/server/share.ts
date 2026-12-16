@@ -61,7 +61,7 @@ export async function readShare(request: Request, asset: boolean) {
 
   const { data, error } = await lookup()
     .select(
-      'id,user_id,created_at,updated_at,title,type,privacy,settings,current_message_leaf_id,messages(id,created_at,conversation_id,role,parts,metadata,content,rating,parent_message_id),images(id,user_id,conversation_id,created_at,status,prompt),meshes(id,user_id,conversation_id,created_at,status,prompt,images,file_type)',
+      'id,user_id,created_at,updated_at,title,type,privacy,settings,current_message_leaf_id,messages(id,created_at,conversation_id,role,parts,metadata,content,rating,parent_message_id),images!images_conversation_id_fkey(id,user_id,conversation_id,created_at,status,prompt),meshes!meshes_conversation_id_fkey(id,user_id,conversation_id,created_at,status,prompt,images,file_type)',
     )
     .order('created_at', { referencedTable: 'messages', ascending: true })
     .maybeSingle();

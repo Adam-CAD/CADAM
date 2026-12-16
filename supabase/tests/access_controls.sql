@@ -100,6 +100,12 @@ BEGIN
     EXECUTE format('SELECT %s FROM (SELECT ''temp-multiview'' AS bucket_id) objects', gate) INTO allowed;
     PERFORM pg_temp.expect(allowed IS FALSE, 'temporary storage excluded from client policies');
 END $$;
+RESET ROLE;
+SELECT pg_temp.expect((SELECT count(*) FROM pg_constraint
+    WHERE contype = 'f' AND confdeltype = 'c' AND cardinality(conkey) = 1
+    AND conname IN ('images_conversation_id_fkey_legacy', 'meshes_conversation_id_fkey_legacy',
+                    'previews_conversation_id_fkey_legacy', 'previews_mesh_id_fkey_legacy')
+    AND connamespace = 'public'::regnamespace) = 4, 'older rows retain ID-only delete cascades');
 ROLLBACK;
 SELECT '1..1';
 SELECT 'ok 1 - CADAM access controls';

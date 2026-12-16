@@ -18,13 +18,13 @@ drop policy if exists "Users can manage their meshes" on "public"."meshes";
 
 drop policy if exists "Users can manage their own previews" on "public"."previews";
 
-alter table "public"."images" drop constraint "images_conversation_id_fkey";
+alter table "public"."images" rename constraint "images_conversation_id_fkey" to "images_conversation_id_fkey_legacy";
 
-alter table "public"."meshes" drop constraint "meshes_conversation_id_fkey";
+alter table "public"."meshes" rename constraint "meshes_conversation_id_fkey" to "meshes_conversation_id_fkey_legacy";
 
-alter table "public"."previews" drop constraint "previews_conversation_id_fkey";
+alter table "public"."previews" rename constraint "previews_conversation_id_fkey" to "previews_conversation_id_fkey_legacy";
 
-alter table "public"."previews" drop constraint "previews_mesh_id_fkey";
+alter table "public"."previews" rename constraint "previews_mesh_id_fkey" to "previews_mesh_id_fkey_legacy";
 
 alter table "public"."conversations" add column "link_key" uuid not null default gen_random_uuid();
 
