@@ -325,6 +325,23 @@ function renderInspectionSceneToDataUrl(scene: THREE.Scene): string {
   return sheet.toDataURL('image/png');
 }
 
+export function parseFbxPreview(buffer: ArrayBuffer) {
+  return new Promise<THREE.Group>((resolve) => {
+    const manager = new THREE.LoadingManager();
+    // Track parsing too, so a model without textures completes immediately.
+    manager.itemStart('model');
+    const group = new FBXLoader(manager).parse(buffer, '');
+    // Three ends failed image requests too. Keep the geometry when a user
+    // attaches an FBX without its external texture files.
+    const timeout = setTimeout(() => resolve(group), 10_000);
+    manager.onLoad = () => {
+      clearTimeout(timeout);
+      resolve(group);
+    };
+    manager.itemEnd('model');
+  });
+}
+
 export const generatePreview = async (
   mesh: Blob,
   fileType: Mesh['fileType'] = 'glb',
@@ -366,15 +383,7 @@ export const generatePreview = async (
     scene = new THREE.Scene();
     scene.add(objGroup);
   } else if (fileType === 'fbx') {
-    const model = await new Promise<THREE.Group>((resolve, reject) => {
-      const manager = new THREE.LoadingManager();
-      // Track parsing too, so a model without textures completes immediately.
-      manager.itemStart('model');
-      manager.onError = () => reject(new Error('Failed to load FBX texture'));
-      const group = new FBXLoader(manager).parse(arrayBuffer, '');
-      manager.onLoad = () => resolve(group);
-      manager.itemEnd('model');
-    });
+    const model = await parseFbxPreview(arrayBuffer);
     model.scale.setScalar(0.01);
     scene = new THREE.Scene();
     scene.add(model);
