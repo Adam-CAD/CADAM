@@ -188,6 +188,10 @@ export async function fetchFalModel(
   });
   if (!response.ok) {
     await response.body?.cancel();
+    const { status } = response;
+    if (status >= 400 && status < 500 && ![408, 425, 429].includes(status)) {
+      throw new InvalidFalOutput('Provider model is unavailable');
+    }
     throw new Error('Cannot fetch provider output');
   }
   let bytes = await readBounded(response, MAX_MODEL_BYTES, signal);

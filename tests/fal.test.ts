@@ -228,6 +228,20 @@ test('declared and actual body sizes are bounded', async () => {
   assert.equal((await readBounded(new Response('four'), 4, signal)).length, 4);
 });
 
+test('unavailable model files fail the job while temporary errors allow retries', async () => {
+  let status = 404;
+  mock.method(globalThis, 'fetch', async () => new Response(null, { status }));
+  for (status of [403, 404, 410]) {
+    await assert.rejects(fetchFalModel(payload, 'glb'), InvalidFalOutput);
+  }
+  for (status of [408, 429, 503]) {
+    await assert.rejects(
+      fetchFalModel(payload, 'glb'),
+      (error) => error instanceof Error && !(error instanceof InvalidFalOutput),
+    );
+  }
+});
+
 test('model download forbids redirects, validates content, and accepts the normal archive wrapper', async () => {
   const glb = fixtureModel();
   let body = zipSync({
