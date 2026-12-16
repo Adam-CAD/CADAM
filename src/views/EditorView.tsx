@@ -56,9 +56,9 @@ import { ConversationView } from './ConversationView';
 function editorFields({
   title,
   settings,
-  current_message_leaf_id,
+  current_message_leaf_id: leafId,
 }: Conversation) {
-  return { title, settings, current_message_leaf_id };
+  return { title, settings, current_message_leaf_id: leafId };
 }
 
 /**
