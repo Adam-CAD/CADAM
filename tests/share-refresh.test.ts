@@ -66,6 +66,18 @@ async function createShareTestServer() {
   return createServer({
     configFile: false,
     appType: 'custom',
+    // These cache tests don't use Realtime. Avoid starting a client that
+    // requires a native WebSocket implementation on Node 20.
+    plugins: [
+      {
+        name: 'offline-share-tests',
+        load(id) {
+          if (id === resolve('src/lib/supabase.ts')) {
+            return 'export const supabase = {};';
+          }
+        },
+      },
+    ],
     server: { middlewareMode: true, hmr: false, watch: null },
     resolve: { alias: { '@': resolve('src'), '@shared': resolve('shared') } },
   });
@@ -82,14 +94,20 @@ test('a delayed editor read cannot undo a saved privacy change or branch selecti
   const queryKey = ['conversation', conversation.id];
   const original = { ...conversation, link_key: 'original' };
   client.setQueryData(queryKey, original);
-  const delayed = Promise.withResolvers<typeof original>();
-  const read = client.fetchQuery({ queryKey, queryFn: () => delayed.promise });
+  let finishRead: () => void = () => assert.fail('Read never started');
+  const read = client.fetchQuery({
+    queryKey,
+    queryFn: () =>
+      new Promise<typeof original>((resolve) => {
+        finishRead = () => resolve(original);
+      }),
+  });
   const cancelled = assert.rejects(read, isCancelledError);
   const edited = { ...original, current_message_leaf_id: 'new-branch' };
   client.setQueryData(queryKey, edited);
   const privacy = { privacy: 'private', link_key: 'replacement' };
   await applySavedPrivacy(client, { ...original, ...privacy });
-  delayed.resolve(original);
+  finishRead();
   await cancelled;
   assert.deepEqual(client.getQueryData(queryKey), { ...edited, ...privacy });
 });
