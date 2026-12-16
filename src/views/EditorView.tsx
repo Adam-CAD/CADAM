@@ -53,6 +53,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MessageItem } from '../types/misc.ts';
 import { ConversationView } from './ConversationView';
 
+function editorFields({
+  title,
+  settings,
+  current_message_leaf_id,
+}: Conversation) {
+  return { title, settings, current_message_leaf_id };
+}
+
 /**
  * Route-level entry for `/editor/$id`.
  *
@@ -89,14 +97,11 @@ export default function EditorView() {
 
   const { mutate: updateConversation, mutateAsync: updateConversationAsync } =
     useMutation({
+      mutationKey: ['conversation', conversationId],
       mutationFn: async (conversation: Conversation) => {
         const { data, error } = await supabase
           .from('conversations')
-          .update({
-            title: conversation.title,
-            settings: conversation.settings,
-            current_message_leaf_id: conversation.current_message_leaf_id,
-          })
+          .update(editorFields(conversation))
           .eq('id', conversation.id)
           .select()
           .single()
@@ -104,16 +109,16 @@ export default function EditorView() {
         if (error) throw error;
         return data;
       },
-      onMutate(conversation) {
-        const oldConversation = queryClient.getQueryData<Conversation>([
-          'conversation',
-          conversation.id,
-        ]);
-        queryClient.setQueryData(
-          ['conversation', conversation.id],
-          conversation,
-        );
-        return { oldConversation };
+      async onMutate(conversation) {
+        const queryKey = ['conversation', conversation.id];
+        await queryClient.cancelQueries({ queryKey, exact: true });
+        const current = queryClient.getQueryData<Conversation>(queryKey);
+        if (!current) return;
+        queryClient.setQueryData(queryKey, {
+          ...current,
+          ...editorFields(conversation),
+        });
+        return editorFields(current);
       },
       onSuccess() {
         queryClient.invalidateQueries({
@@ -121,10 +126,11 @@ export default function EditorView() {
         });
         queryClient.invalidateQueries({ queryKey: ['conversations'] });
       },
-      onError(_error, conversation, context) {
-        queryClient.setQueryData(
+      onError(_error, conversation, previousFields) {
+        if (!previousFields) return;
+        queryClient.setQueryData<Conversation>(
           ['conversation', conversation.id],
-          context?.oldConversation,
+          (current) => current && { ...current, ...previousFields },
         );
       },
     });

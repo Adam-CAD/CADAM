@@ -1,4 +1,7 @@
-import { setConversationPrivacy } from '@/services/conversationService';
+import {
+  applySavedPrivacy,
+  setConversationPrivacy,
+} from '@/services/conversationService';
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -226,12 +229,8 @@ export function HistoryView() {
       );
       return { previousConversations };
     },
-    onSuccess: (conversation, variables) => {
-      queryClient.setQueryData(
-        ['conversation', variables.conversationId],
-        conversation,
-      );
-      queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    onSuccess: async (conversation, variables) => {
+      await applySavedPrivacy(queryClient, conversation);
       toast({
         title: 'Success',
         description: `Conversation is now ${variables.newPrivacy === 'public' ? 'public' : 'private'}`,
