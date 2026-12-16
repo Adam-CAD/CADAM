@@ -181,7 +181,6 @@ export function ChatTitle({
                         Share public link to chat
                       </DialogDescription>
                       <ShareContent
-                        linkKey={conversation.link_key}
                         conversationId={conversation.id}
                         privacy={conversation.privacy}
                         meshId={activeMeshId ?? undefined}

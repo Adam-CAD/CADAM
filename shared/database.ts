@@ -39,7 +39,6 @@ export type Database = {
           created_at: string | null;
           current_message_leaf_id: string | null;
           id: string;
-          link_key: string;
           privacy: Database['public']['Enums']['privacy_type'];
           settings: Json;
           title: string;
@@ -51,7 +50,6 @@ export type Database = {
           created_at?: string | null;
           current_message_leaf_id?: string | null;
           id?: string;
-          link_key?: string;
           privacy?: Database['public']['Enums']['privacy_type'];
           settings?: Json;
           title: string;
@@ -63,7 +61,6 @@ export type Database = {
           created_at?: string | null;
           current_message_leaf_id?: string | null;
           id?: string;
-          link_key?: string;
           privacy?: Database['public']['Enums']['privacy_type'];
           settings?: Json;
           title?: string;
@@ -373,27 +370,6 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      resolve_conversation_share: {
-        Args: { supplied_key: string; target_id: string };
-        Returns: {
-          created_at: string | null;
-          current_message_leaf_id: string | null;
-          id: string;
-          link_key: string;
-          privacy: Database['public']['Enums']['privacy_type'];
-          settings: Json;
-          title: string;
-          type: Database['public']['Enums']['conversation-type'];
-          updated_at: string | null;
-          user_id: string;
-        }[];
-        SetofOptions: {
-          from: '*';
-          to: 'conversations';
-          isOneToOne: false;
-          isSetofReturn: true;
-        };
-      };
       set_conversation_suggestions: {
         Args: { p_conversation_id: string; p_suggestions: Json };
         Returns: undefined;

@@ -38,12 +38,13 @@ function useImageQueries(ids: string[], pollOwnedImages: boolean) {
         conversation.user_id,
         conversation.id,
         id,
-        ...(share ? [share.key, data[index].data?.status] : []),
+        ...(share ? ['shared', data[index].data?.status] : []),
       ],
+      gcTime: share ? 0 : undefined,
       enabled: data[index].data?.status === 'success',
       queryFn: async () => {
         const blob = share
-          ? await loadSharedAsset(share, 'images', id)
+          ? await loadSharedAsset(conversation.id, 'images', id)
           : (
               await supabase.storage
                 .from('images')

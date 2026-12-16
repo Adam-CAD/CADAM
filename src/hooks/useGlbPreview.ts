@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 export const useGlbPreview = ({ id }: { id?: string }) => {
   const { share } = useConversation();
   const query = useQuery({
-    queryKey: ['preview', id, ...(share ? [share.key] : [])],
+    queryKey: [share ? 'shared-glb-preview' : 'preview', id],
     enabled: !!id && !share,
     queryFn: async () => {
       if (!id) return null;

@@ -93,7 +93,7 @@ test('a delayed editor read cannot undo a saved privacy change or branch selecti
   const client = new QueryClient();
   t.after(() => client.clear());
   const queryKey = ['conversation', conversation.id];
-  const original = { ...conversation, link_key: 'original' };
+  const original = conversation;
   client.setQueryData(queryKey, original);
   let finishRead: () => void = () => assert.fail('Read never started');
   const read = client.fetchQuery({
@@ -106,7 +106,7 @@ test('a delayed editor read cannot undo a saved privacy change or branch selecti
   const cancelled = assert.rejects(read, isCancelledError);
   const edited = { ...original, current_message_leaf_id: 'new-branch' };
   client.setQueryData(queryKey, edited);
-  const privacy = { privacy: 'private', link_key: 'replacement' };
+  const privacy = { privacy: 'private' };
   await applySavedPrivacy(client, { ...original, ...privacy });
   finishRead();
   await cancelled;
@@ -119,8 +119,8 @@ test('a 404 replaces the cached share even if a later request fails', async (t) 
   const { loadShare } = await vite.ssrLoadModule('/src/services/share.ts');
   const client = new QueryClient();
   t.after(() => client.clear());
-  const queryKey = ['shared-conversation', 'chat', 'fixture'];
-  const queryFn = () => loadShare({ conversationId: 'chat', key: 'fixture' });
+  const queryKey = ['shared-conversation', 'chat'];
+  const queryFn = () => loadShare('chat');
   const query = { queryKey, queryFn, retry: false };
   let status = 503;
   t.mock.method(
@@ -185,8 +185,6 @@ test('image, image list and mesh hooks use each refreshed share snapshot', async
             value: {
               conversation,
               share: {
-                conversationId: conversation.id,
-                key: 'fixture',
                 images: data.images,
                 meshes: data.meshes,
               },

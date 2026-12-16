@@ -1,7 +1,7 @@
-import type { ShareCredentials, SharedConversation } from '@shared/share';
+import type { SharedConversation } from '@shared/share';
 import { apiUrl } from './api';
 
-async function postShare(path: string, body: ShareCredentials) {
+async function postShare(path: string, body: { conversationId: string }) {
   const response = await fetch(apiUrl(path), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -14,25 +14,20 @@ async function postShare(path: string, body: ShareCredentials) {
 }
 
 export async function loadShare(
-  credentials: ShareCredentials,
+  conversationId: string,
 ): Promise<SharedConversation | null> {
   // A 404 must replace any successful React Query snapshot. Throwing would
   // preserve previously loaded data when a later refresh fails.
-  const response = await postShare('share', credentials);
+  const response = await postShare('share', { conversationId });
   return response ? response.json() : null;
 }
 
 export async function loadSharedAsset(
-  credentials: ShareCredentials,
+  conversationId: string,
   bucket: 'images' | 'meshes',
   id: string,
 ) {
-  const body = {
-    conversationId: credentials.conversationId,
-    key: credentials.key,
-    bucket,
-    id,
-  };
+  const body = { conversationId, bucket, id };
   const response = await postShare('share-asset', body);
   if (!response) throw new Error('Shared asset unavailable');
   return response.blob();

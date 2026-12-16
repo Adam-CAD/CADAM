@@ -7,7 +7,6 @@ CREATE TABLE IF NOT EXISTS "public"."conversations" (
     "type" "public"."conversation-type" DEFAULT 'parametric'::"public"."conversation-type" NOT NULL,
     "privacy" "public"."privacy_type" DEFAULT 'private'::"public"."privacy_type" NOT NULL,
     "current_message_leaf_id" "uuid",
-    link_key uuid DEFAULT gen_random_uuid() NOT NULL,
     "settings" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL
 );
 
@@ -38,14 +37,3 @@ USING (user_id = (SELECT auth.uid()));
 CREATE POLICY "Users can manage their own conversations" ON "public"."conversations" USING ( (SELECT "auth"."uid"()) = "user_id" );
 
 ALTER TABLE "public"."conversations" ENABLE ROW LEVEL SECURITY;
-
--- The Vercel share handler passes the key in the RPC body, outside request URLs.
-CREATE FUNCTION public.resolve_conversation_share(target_id uuid, supplied_key uuid)
-RETURNS SETOF public.conversations
-LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
-AS $$
-    SELECT c.* FROM public.conversations c
-    WHERE c.id = target_id AND c.privacy = 'public' AND c.link_key = supplied_key;
-$$;
-REVOKE ALL ON FUNCTION public.resolve_conversation_share(uuid, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.resolve_conversation_share(uuid, uuid) TO service_role;

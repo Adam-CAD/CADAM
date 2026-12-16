@@ -2,12 +2,10 @@ import { z } from 'zod';
 import type { Conversation, Message, MeshData, Prompt } from './types';
 import type { Database } from './database';
 
-export const shareCredentials = z.object({
+export const shareRequest = z.object({
   conversationId: z.string().uuid(),
-  key: z.string().uuid(),
 });
 
-export type ShareCredentials = z.infer<typeof shareCredentials>;
 export type SharedImage = Omit<
   Database['public']['Tables']['images']['Row'],
   'prompt' | 'image_generation_call_id'
@@ -19,7 +17,7 @@ export type SharedConversation = {
   meshes: MeshData[];
 };
 
-export const shareAsset = shareCredentials.extend({
+export const shareAsset = shareRequest.extend({
   bucket: z.enum(['images', 'meshes']),
   id: z.string().uuid(),
 });

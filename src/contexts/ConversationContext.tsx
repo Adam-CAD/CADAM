@@ -1,4 +1,4 @@
-import type { SharedConversation, ShareCredentials } from '@shared/share';
+import type { SharedConversation } from '@shared/share';
 import { Conversation } from '@shared/types';
 import {
   UseMutateAsyncFunction,
@@ -8,7 +8,7 @@ import { createContext, useContext } from 'react';
 
 type ConversationContextType = {
   conversation: Conversation;
-  share?: ShareCredentials & Pick<SharedConversation, 'images' | 'meshes'>;
+  share?: Pick<SharedConversation, 'images' | 'meshes'>;
   updateConversation?: UseMutateFunction<Conversation, Error, Conversation>;
   updateConversationAsync?: UseMutateAsyncFunction<
     Conversation,

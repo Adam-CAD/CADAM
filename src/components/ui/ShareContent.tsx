@@ -23,7 +23,6 @@ import type React from 'react';
 
 type ShareContentProps = {
   conversationId: string;
-  linkKey?: string;
   privacy: 'public' | 'private';
   meshId?: string;
   openscadCode?: string;
@@ -31,7 +30,6 @@ type ShareContentProps = {
 
 export function ShareContent({
   conversationId,
-  linkKey,
   privacy,
   meshId,
   openscadCode,
@@ -46,10 +44,8 @@ export function ShareContent({
   );
 
   const queryClient = useQueryClient();
-  const linkFor = (key: string) =>
-    `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/share/${conversationId}#${key}`;
+  const shareLink = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}/share/${conversationId}`;
   const isPublic = privacy === 'public';
-  const shareLink = isPublic && linkKey ? linkFor(linkKey) : null;
 
   const copyToClipboard = async (link: string | Promise<string>) => {
     try {
@@ -159,7 +155,7 @@ export function ShareContent({
           </Suspense>
         ) : null}
 
-        {shareLink && !isPending && (
+        {isPublic && !isPending && (
           <div className="flex w-full flex-col gap-6">
             <div className="flex w-full items-center justify-between gap-4 rounded-full bg-adam-neutral-950 py-2 pl-6 pr-3">
               <span className="ph-no-capture ph-mask line-clamp-1 text-sm text-adam-neutral-100">
@@ -236,9 +232,7 @@ export function ShareContent({
           variant="light"
           disabled={isPending}
           onClick={() => {
-            const link = savePrivacy('public').then((saved) =>
-              linkFor(saved.link_key),
-            );
+            const link = savePrivacy('public').then(() => shareLink);
             void copyToClipboard(link);
           }}
         >

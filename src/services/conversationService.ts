@@ -46,9 +46,7 @@ export async function applySavedPrivacy(
   const queryKey = ['conversation', saved.id];
   await queryClient.cancelQueries({ queryKey, exact: true });
   queryClient.setQueryData<typeof saved>(queryKey, (current) =>
-    current
-      ? { ...current, privacy: saved.privacy, link_key: saved.link_key }
-      : saved,
+    current ? { ...current, privacy: saved.privacy } : saved,
   );
   // An in-flight editor save will refetch once its optimistic branch is persisted.
   if (!queryClient.isMutating({ mutationKey: queryKey })) {

@@ -38,11 +38,12 @@ export const useMeshData = ({ id }: { id: string }) => {
     queryKey: [
       'mesh',
       id,
-      ...(share ? [share.key, dataQuery.data?.status] : []),
+      ...(share ? ['shared', conversation.id, dataQuery.data?.status] : []),
     ],
+    gcTime: share ? 0 : undefined,
     enabled: !!id && dataQuery.data?.status === 'success',
     queryFn: async () => {
-      if (share) return loadSharedAsset(share, 'meshes', id);
+      if (share) return loadSharedAsset(conversation.id, 'meshes', id);
       const fileExtension = dataQuery.data?.file_type || 'glb';
       const { data, error } = await supabase.storage
         .from('meshes')
