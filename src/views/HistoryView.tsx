@@ -1,30 +1,35 @@
+import { useEffect, useState } from 'react';
+
+import * as Sentry from '@sentry/react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { format } from 'date-fns';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { MessageSquare, Plus, LayoutGrid, List } from 'lucide-react';
+
+import { ConversationCard } from '@/components/history/ConversationCard';
+import { RenameDialogDrawer } from '@/components/history/RenameDialogDrawer';
+import { VisualCard } from '@/components/history/VisualCard';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+
+import { supabase } from '@/lib/supabase';
+import { cn } from '@/lib/utils';
 import {
   applySavedPrivacy,
   setConversationPrivacy,
 } from '@/services/conversationService';
-import { useEffect, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import type { MotionProps } from 'framer-motion';
-import { MessageSquare, Plus, LayoutGrid, List } from 'lucide-react';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/contexts/AuthContext';
-import { format } from 'date-fns';
-import { useToast } from '@/hooks/use-toast';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Sentry from '@sentry/react';
-import { Conversation, ConversationSettings } from '@shared/types';
-import type { AppUIMessage } from '@shared/chatAi';
 import { asParametricParts } from '@shared/parametricParts';
-import { HistoryConversation } from '../types/misc.ts';
-import { ConversationCard } from '@/components/history/ConversationCard';
-import { VisualCard } from '@/components/history/VisualCard';
-import { RenameDialogDrawer } from '@/components/history/RenameDialogDrawer';
-import { cn } from '@/lib/utils';
+
+import type { MotionProps } from 'framer-motion';
+import type { AppUIMessage } from '@shared/chatAi';
+import type { Conversation, ConversationSettings } from '@shared/types';
+import type { HistoryConversation } from '../types/misc.ts';
 
 const VIEW_TRANSITION_PROPS = {
   initial: { opacity: 0, y: 10, filter: 'blur(2px)' },

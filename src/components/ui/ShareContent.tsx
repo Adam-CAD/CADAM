@@ -1,24 +1,29 @@
-import { Button } from '@/components/ui/button';
-import { ClipboardCheck, CopyIcon, Loader2 } from 'lucide-react';
 import { Suspense, useRef, useState } from 'react';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ClipboardCheck, CopyIcon, Loader2 } from 'lucide-react';
+
 import {
   FacebookIcon,
   TwitterIcon,
   WhatsAppIcon,
 } from '@/components/icons/CompanyIcons';
+import { Button } from '@/components/ui/button';
+import { MeshGifPreview } from '../viewer/MeshGifPreview';
+import { OpenSCADGifPreview } from '../viewer/OpenSCADGifPreview';
+
+import { toast } from '@/hooks/use-toast';
+
+import {
+  applySavedPrivacy,
+  setConversationPrivacy,
+} from '@/services/conversationService';
 import {
   handleFacebookShare,
   handleTwitterShare,
   handleWhatsAppShare,
 } from '@/utils/shareUtils';
-import { MeshGifPreview } from '../viewer/MeshGifPreview';
-import { OpenSCADGifPreview } from '../viewer/OpenSCADGifPreview';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from '@/hooks/use-toast';
-import {
-  applySavedPrivacy,
-  setConversationPrivacy,
-} from '@/services/conversationService';
+
 import type React from 'react';
 
 type ShareContentProps = {

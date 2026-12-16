@@ -1,7 +1,9 @@
-import { useConversation } from '@/contexts/ConversationContext';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/lib/supabase';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+
+import { useAuth } from '@/contexts/AuthContext';
+import { useConversation } from '@/contexts/ConversationContext';
+
+import { supabase } from '@/lib/supabase';
 
 import type { MeshPreviewImage } from '@/utils/meshUtils';
 
