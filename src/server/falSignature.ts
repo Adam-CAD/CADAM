@@ -1,6 +1,5 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { z } from 'zod';
-import { requiredEnv } from './env';
 
 const signingKey = z.object({
   kty: z.literal('OKP'),
@@ -54,7 +53,6 @@ export async function verifyFalSignature(request: Request, body: Uint8Array) {
     !userId ||
     !timestamp ||
     !signature ||
-    userId !== requiredEnv('FAL_WEBHOOK_USER_ID') ||
     !/^\d{1,12}$/.test(timestamp) ||
     !/^[a-f\d]{128}$/i.test(signature) ||
     Math.abs(Date.now() / 1000 - Number(timestamp)) > 300

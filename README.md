@@ -202,8 +202,6 @@ npm run dev
   OPENAI_API_KEY="<Test OpenAI API Key>"
   GOOGLE_API_KEY="<Test Google API Key>"
   FAL_KEY="<Test FAL API Key>"
-  FAL_WEBHOOK_USER_ID="<FAL account user ID for signed callbacks>"
-  CRON_SECRET="<Vercel cron bearer secret for temporary render cleanup>"
   SUPABASE_SERVICE_ROLE_KEY="<Test Service Role Key>"
   BILLING_SERVICE_URL="<Test Billing Service URL>"
   BILLING_SERVICE_KEY="<Test Billing Service Key>"
