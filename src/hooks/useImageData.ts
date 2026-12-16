@@ -15,10 +15,9 @@ function useImageQueries(ids: string[], pollOwnedImages: boolean) {
       queryFn: async () => {
         const { data, error } = await supabase
           .from('images')
-          .select('*')
+          .select('id,user_id,conversation_id,created_at,status,prompt')
           .eq('id', id)
-          .single()
-          .overrideTypes<SharedImage>();
+          .single();
         if (error) throw error;
         return data;
       },

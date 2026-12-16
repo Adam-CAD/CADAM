@@ -1,6 +1,5 @@
 'use client';
 
-import 'katex/dist/katex.min.css';
 import { useControllableState } from '@radix-ui/react-use-controllable-state';
 import {
   Collapsible,
@@ -24,6 +23,8 @@ import { Streamdown } from 'streamdown';
 import { reasoningPlugins } from '@/components/chat/reasoningPlugins';
 
 import { Shimmer } from './shimmer';
+
+import 'katex/dist/katex.min.css';
 
 interface ReasoningContextValue {
   isStreaming: boolean;
