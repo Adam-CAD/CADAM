@@ -332,6 +332,11 @@ export interface MeshPreviewImage {
 
 export async function parseFbxPreview(buffer: ArrayBuffer) {
   const manager = new THREE.LoadingManager();
+  // FBXLoader creates object URLs for embedded images. Release each one
+  // when its request finishes, even if the preview has already timed out.
+  manager.onProgress = (url) => {
+    if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+  };
   // Track parsing too, so a model without textures completes immediately.
   manager.itemStart('model');
   const model = new FBXLoader(manager).parse(buffer, '');

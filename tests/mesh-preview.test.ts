@@ -37,8 +37,12 @@ test('FBX previews wait for remaining textures even if one is missing', async (t
 test('a stalled texture cannot block an FBX attachment indefinitely', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const model = new Group();
+  const revoke = t.mock.method(URL, 'revokeObjectURL', () => {});
+  let finishImage: () => void = () => assert.fail('Image never started');
   t.mock.method(FBXLoader.prototype, 'parse', function (this: FBXLoader) {
     this.manager.itemStart('stalled.png');
+    this.manager.itemStart('blob:embedded');
+    finishImage = () => this.manager.itemEnd('blob:embedded');
     return model;
   });
   const preview = parseFbxPreview(new ArrayBuffer(0));
@@ -46,6 +50,12 @@ test('a stalled texture cannot block an FBX attachment indefinitely', async (t) 
   const result = await preview;
   assert.equal(result.model, model);
   assert.equal(result.cacheable, false);
+  assert.equal(revoke.mock.callCount(), 0);
+  finishImage();
+  assert.deepEqual(
+    revoke.mock.calls.map((call) => call.arguments),
+    [['blob:embedded']],
+  );
 });
 
 test('a complete FBX preview can be saved', async (t) => {
