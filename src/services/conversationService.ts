@@ -1,7 +1,12 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { Conversation } from '@shared/types';
 import { supabase } from '@/lib/supabase';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 
 const defaultConversation: Conversation = {
@@ -32,6 +37,24 @@ export async function setConversationPrivacy({
 
   if (error) throw error;
   return data;
+}
+
+export async function applySavedPrivacy(
+  queryClient: QueryClient,
+  saved: Awaited<ReturnType<typeof setConversationPrivacy>>,
+) {
+  const queryKey = ['conversation', saved.id];
+  await queryClient.cancelQueries({ queryKey, exact: true });
+  queryClient.setQueryData<typeof saved>(queryKey, (current) =>
+    current
+      ? { ...current, privacy: saved.privacy, link_key: saved.link_key }
+      : saved,
+  );
+  // An in-flight editor save will refetch once its optimistic branch is persisted.
+  if (!queryClient.isMutating({ mutationKey: queryKey })) {
+    void queryClient.invalidateQueries({ queryKey, exact: true });
+  }
+  void queryClient.invalidateQueries({ queryKey: ['conversations'] });
 }
 
 export function useConversation() {

@@ -3,7 +3,11 @@ import { test } from 'node:test';
 import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  isCancelledError,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { createServer } from 'vite';
 import type { SharedConversation } from '../shared/share';
 import type { GenerationStatus } from '../shared/types';
@@ -66,6 +70,29 @@ async function createShareTestServer() {
     resolve: { alias: { '@': resolve('src'), '@shared': resolve('shared') } },
   });
 }
+
+test('a delayed editor read cannot undo a saved privacy change or branch selection', async (t) => {
+  const vite = await createShareTestServer();
+  t.after(() => vite.close());
+  const { applySavedPrivacy } = await vite.ssrLoadModule(
+    '/src/services/conversationService.ts',
+  );
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const queryKey = ['conversation', conversation.id];
+  const original = { ...conversation, link_key: 'original' };
+  client.setQueryData(queryKey, original);
+  const delayed = Promise.withResolvers<typeof original>();
+  const read = client.fetchQuery({ queryKey, queryFn: () => delayed.promise });
+  const cancelled = assert.rejects(read, isCancelledError);
+  const edited = { ...original, current_message_leaf_id: 'new-branch' };
+  client.setQueryData(queryKey, edited);
+  const privacy = { privacy: 'private', link_key: 'replacement' };
+  await applySavedPrivacy(client, { ...original, ...privacy });
+  delayed.resolve(original);
+  await cancelled;
+  assert.deepEqual(client.getQueryData(queryKey), { ...edited, ...privacy });
+});
 
 test('a 404 replaces the cached share even if a later request fails', async (t) => {
   const vite = await createShareTestServer();

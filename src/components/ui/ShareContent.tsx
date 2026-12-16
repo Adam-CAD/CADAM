@@ -1,4 +1,3 @@
-import type { Conversation } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { ClipboardCheck, CopyIcon, Loader2 } from 'lucide-react';
 import { Suspense, useRef, useState } from 'react';
@@ -16,7 +15,10 @@ import { MeshGifPreview } from '../viewer/MeshGifPreview';
 import { OpenSCADGifPreview } from '../viewer/OpenSCADGifPreview';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
-import { setConversationPrivacy } from '@/services/conversationService';
+import {
+  applySavedPrivacy,
+  setConversationPrivacy,
+} from '@/services/conversationService';
 import type React from 'react';
 
 type ShareContentProps = {
@@ -91,19 +93,7 @@ export function ShareContent({
     mutationFn: (newPrivacy: 'public' | 'private') =>
       setConversationPrivacy({ conversationId, newPrivacy }),
     onSuccess: async (saved) => {
-      const queryKey = ['conversation', saved.id];
-      await queryClient.cancelQueries({ queryKey, exact: true });
-      queryClient.setQueryData<Conversation>(
-        queryKey,
-        (current) =>
-          current && {
-            ...current,
-            privacy: saved.privacy,
-            link_key: saved.link_key,
-          },
-      );
-      void queryClient.invalidateQueries({ queryKey, exact: true });
-      void queryClient.invalidateQueries({ queryKey: ['conversations'] });
+      await applySavedPrivacy(queryClient, saved);
       if (saved.privacy === 'private') setJustCopied(false);
     },
     onError: () =>
