@@ -72,9 +72,8 @@ export type Parameter = {
 
 export type Conversation = Omit<
   Database['public']['Tables']['conversations']['Row'],
-  'settings' | 'link_key'
+  'settings'
 > & {
-  link_key?: string;
   settings: ConversationSettings;
 };
 

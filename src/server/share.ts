@@ -1,32 +1,30 @@
-import { shareAsset, shareCredentials } from '@shared/share';
+import { shareAsset, shareRequest } from '@shared/share';
 import { getServiceRoleSupabaseClient } from './supabaseClient';
 
 const privateHeaders = { 'Cache-Control': 'private, no-store' };
 const missing = () =>
   new Response(null, { status: 404, headers: privateHeaders });
 
-// Resolve a single capability server-side. Never send a Storage URL or legacy sharing columns.
+// Direct reads are owner-only. Each shared read must match one currently public chat.
 export async function readShare(request: Request, asset: boolean) {
   const body: unknown = await request.json().catch(() => null);
-  const input = shareCredentials.safeParse(body);
+  const input = shareRequest.safeParse(body);
   if (!input.success) return missing();
 
   const db = getServiceRoleSupabaseClient();
-  const { conversationId, key } = input.data;
-
-  const lookup = () =>
-    db.rpc('resolve_conversation_share', {
-      target_id: conversationId,
-      supplied_key: key,
-    });
+  const { conversationId } = input.data;
+  const lookup = <Columns extends string>(columns: Columns) =>
+    db
+      .from('conversations')
+      .select(columns)
+      .eq('id', conversationId)
+      .eq('privacy', 'public');
 
   if (asset) {
     const object = shareAsset.safeParse(body);
     if (!object.success) return missing();
     const { bucket, id } = object.data;
-    const { data: parent, error } = await lookup()
-      .select('user_id')
-      .maybeSingle();
+    const { data: parent, error } = await lookup('user_id').maybeSingle();
     if (error) throw error;
     if (!parent) return missing();
     // Uploads can exist in Storage before the owner commits them to the chat.
@@ -59,10 +57,9 @@ export async function readShare(request: Request, asset: boolean) {
     });
   }
 
-  const { data, error } = await lookup()
-    .select(
-      'id,user_id,created_at,updated_at,title,type,privacy,settings,current_message_leaf_id,messages(id,created_at,conversation_id,role,parts,metadata,content,rating,parent_message_id),images!images_conversation_id_fkey(id,user_id,conversation_id,created_at,status,prompt),meshes!meshes_conversation_id_fkey(id,user_id,conversation_id,created_at,status,prompt,images,file_type)',
-    )
+  const { data, error } = await lookup(
+    'id,user_id,created_at,updated_at,title,type,privacy,settings,current_message_leaf_id,messages(id,created_at,conversation_id,role,parts,metadata,content,rating,parent_message_id),images!images_conversation_id_fkey(id,user_id,conversation_id,created_at,status,prompt),meshes!meshes_conversation_id_fkey(id,user_id,conversation_id,created_at,status,prompt,images,file_type)',
+  )
     .order('created_at', { referencedTable: 'messages', ascending: true })
     .maybeSingle();
   if (error) throw error;

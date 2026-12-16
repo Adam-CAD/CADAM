@@ -16,13 +16,9 @@ INSERT INTO public.conversations (id,user_id,title,privacy) SELECT chat, owner, 
 INSERT INTO public.conversations (id,user_id,title,privacy) SELECT other_chat, other, 'Second example', 'private' FROM fixture;
 INSERT INTO public.messages (conversation_id,role,parts)
     SELECT chat, 'user', '[{"type":"text","text":"Synthetic fixture"}]' FROM fixture;
-CREATE TEMP TABLE initial_link AS SELECT c.link_key FROM public.conversations c JOIN fixture f ON c.id = f.chat;
-GRANT SELECT ON initial_link TO service_role;
 SELECT pg_temp.expect(EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'temp-multiview' AND NOT public), 'temporary bucket is private');
 SELECT pg_temp.expect((SELECT count(*) FROM pg_policies WHERE tablename IN ('conversations','messages')
     AND policyname = 'Direct reads require ownership' AND permissive = 'RESTRICTIVE') = 2, 'older permissive rules cannot broaden direct reads');
-SELECT pg_temp.expect(NOT has_function_privilege('anon', 'public.resolve_conversation_share(uuid,uuid)', 'EXECUTE')
-    AND NOT has_function_privilege('authenticated', 'public.resolve_conversation_share(uuid,uuid)', 'EXECUTE'), 'server-only share resolution');
 
 SET LOCAL ROLE service_role;
 INSERT INTO public.images(user_id,conversation_id) SELECT owner, chat FROM fixture;
@@ -30,13 +26,21 @@ SELECT pg_temp.expect((SELECT count(*) FROM pg_constraint
     WHERE contype='f' AND conname IN ('images_conversation_id_fkey', 'meshes_conversation_id_fkey',
     'previews_conversation_id_fkey', 'previews_mesh_id_fkey') AND cardinality(conkey) > 1
     AND connamespace='public'::regnamespace) = 4, 'ownership keys enforced for service writes');
-SELECT pg_temp.expect((SELECT count(*) FROM fixture, initial_link, LATERAL public.resolve_conversation_share(chat, link_key)) = 1,
-    'active link resolves exactly one conversation');
 RESET ROLE;
 
 SET LOCAL ROLE anon;
 SELECT pg_temp.expect(NOT EXISTS (SELECT 1 FROM public.conversations c, fixture f WHERE c.id = f.chat)
-    AND NOT EXISTS (SELECT 1 FROM public.messages m, fixture f WHERE m.conversation_id = f.chat), 'public share uses server resolver');
+    AND NOT EXISTS (SELECT 1 FROM public.messages m, fixture f WHERE m.conversation_id = f.chat)
+    AND NOT EXISTS (SELECT 1 FROM public.images i, fixture f WHERE i.conversation_id = f.chat),
+    'anonymous reads exclude public conversations, messages and images');
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub', other::text, true) FROM fixture;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect(NOT EXISTS (SELECT 1 FROM public.conversations c, fixture f WHERE c.id = f.chat)
+    AND NOT EXISTS (SELECT 1 FROM public.messages m, fixture f WHERE m.conversation_id = f.chat)
+    AND NOT EXISTS (SELECT 1 FROM public.images i, fixture f WHERE i.conversation_id = f.chat),
+    'another account cannot list public chats or their contents');
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub', owner::text, true) FROM fixture;
@@ -65,12 +69,12 @@ BEGIN
 END $$;
 
 UPDATE public.conversations SET privacy = 'private' FROM fixture WHERE id = chat;
-RESET ROLE;
-SET LOCAL ROLE service_role;
-SELECT pg_temp.expect(NOT EXISTS (SELECT 1 FROM fixture, initial_link, LATERAL public.resolve_conversation_share(chat, link_key)), 'revoke disables prior link');
-RESET ROLE;
+SELECT pg_temp.expect(EXISTS (SELECT 1 FROM public.conversations c, fixture f WHERE c.id = f.chat AND c.privacy = 'private'),
+    'owner can still read a private chat');
 UPDATE public.conversations SET privacy = 'public' FROM fixture WHERE id = chat;
-SELECT pg_temp.expect(c.link_key <> l.link_key, 'republishing uses a fresh key') FROM public.conversations c, fixture f, initial_link l WHERE c.id = f.chat;
+SELECT pg_temp.expect(EXISTS (SELECT 1 FROM public.conversations c, fixture f WHERE c.id = f.chat AND c.privacy = 'public'),
+    'owner can republish the same chat');
+RESET ROLE;
 
 -- Evaluate the deployed private-topic predicates using the same topic GUC as Realtime.
 DO $$

@@ -45,14 +45,12 @@ type ActivePreview =
 export default function ShareView() {
   const { id: conversationId } = useParams({ from: '/_layout/share/$id' });
 
-  const key =
-    typeof window === 'undefined'
-      ? null
-      : sessionStorage.getItem(`cadam-share:${conversationId}`);
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['shared-conversation', conversationId, key],
-    enabled: (query) => !!key && query.state.data !== null,
-    queryFn: () => loadShare({ conversationId, key: key ?? '' }),
+    queryKey: ['shared-conversation', conversationId],
+    queryFn: () => loadShare(conversationId),
+    // The same URL can switch between public and private between visits.
+    gcTime: 0,
+    staleTime: 0,
     retry: 2,
     refetchInterval: shareRefetchInterval,
   });
@@ -65,7 +63,7 @@ export default function ShareView() {
     );
   }
 
-  if (key && data === undefined && error) {
+  if (data === undefined && error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-adam-text-primary">
         <span>Couldn’t load this conversation.</span>
@@ -76,7 +74,7 @@ export default function ShareView() {
     );
   }
 
-  if (!key || !data) {
+  if (!data) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center bg-adam-bg-secondary-dark text-adam-text-primary">
         <span className="text-2xl font-medium">404</span>
@@ -88,7 +86,7 @@ export default function ShareView() {
   const { conversation, messages, images, meshes } = data;
   return (
     <ConversationContext.Provider
-      value={{ conversation, share: { conversationId, key, images, meshes } }}
+      value={{ conversation, share: { images, meshes } }}
     >
       <ConversationShare conversation={conversation} messages={messages} />
     </ConversationContext.Provider>

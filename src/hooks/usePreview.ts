@@ -30,7 +30,8 @@ export function usePreview({
   const userId = userIdProp ?? user?.id;
 
   return useQuery({
-    queryKey: ['preview', conversationId, id, ...(share ? [share.key] : [])],
+    queryKey: [share ? 'shared-preview' : 'preview', conversationId, id],
+    gcTime: share ? 0 : undefined,
     queryFn: async () => {
       if (!userId || !id) throw new Error('usePreview: missing userId or id');
       if (share) return generate();

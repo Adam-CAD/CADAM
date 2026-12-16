@@ -672,7 +672,6 @@ function ConversationEditor() {
                   className="w-72 rounded-xl bg-adam-background-1 p-3"
                 >
                   <ShareContent
-                    linkKey={conversation.link_key}
                     conversationId={conversation.id}
                     privacy={conversation.privacy}
                     meshId={
