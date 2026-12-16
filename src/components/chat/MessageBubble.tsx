@@ -1098,13 +1098,13 @@ function ParametricImagePreview({
     id: toolCallId,
     conversationId: conversation.id,
     userId: conversation.user_id,
-    generateBlob: async () => {
+    generate: async () => {
       const { stl, off } = await previewScadColoredViaToolWorker(code);
       if (off) {
         const colored = await generateColoredPreview(off);
-        if (colored) return dataUrlToBlob(colored);
+        if (colored) return { dataUrl: colored, cacheable: true };
       }
-      return dataUrlToBlob(await generatePreview(stl, 'stl'));
+      return generatePreview(stl, 'stl');
     },
   });
   if (thumbnailUrl) {
@@ -1127,11 +1127,6 @@ function ParametricImagePreview({
     );
   }
   return null;
-}
-
-async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  const response = await fetch(dataUrl);
-  return response.blob();
 }
 
 function MeshContextChip({

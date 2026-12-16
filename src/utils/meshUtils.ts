@@ -325,27 +325,50 @@ function renderInspectionSceneToDataUrl(scene: THREE.Scene): string {
   return sheet.toDataURL('image/png');
 }
 
-export function parseFbxPreview(buffer: ArrayBuffer) {
-  return new Promise<THREE.Group>((resolve) => {
-    const manager = new THREE.LoadingManager();
-    // Track parsing too, so a model without textures completes immediately.
-    manager.itemStart('model');
-    const group = new FBXLoader(manager).parse(buffer, '');
-    // Three ends failed image requests too. Keep the geometry when a user
-    // attaches an FBX without its external texture files.
-    const timeout = setTimeout(() => resolve(group), 10_000);
+export interface MeshPreviewImage {
+  dataUrl: string;
+  cacheable: boolean;
+}
+
+export async function parseFbxPreview(buffer: ArrayBuffer) {
+  const manager = new THREE.LoadingManager();
+  // Track parsing too, so a model without textures completes immediately.
+  manager.itemStart('model');
+  const model = new FBXLoader(manager).parse(buffer, '');
+  const settled = await new Promise<boolean>((resolve) => {
+    const timeout = setTimeout(() => resolve(false), 10_000);
     manager.onLoad = () => {
       clearTimeout(timeout);
-      resolve(group);
+      resolve(true);
     };
     manager.itemEnd('model');
   });
+
+  // Three keeps empty texture slots on errors. An empty alpha map makes
+  // even fully opaque geometry invisible in the fallback thumbnail.
+  let cacheable = settled;
+  model.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const materials = Array.isArray(object.material)
+      ? object.material
+      : [object.material];
+    for (const material of materials) {
+      for (const [slot, texture] of Object.entries(material)) {
+        if (texture instanceof THREE.Texture && !texture.image) {
+          material[slot] = null;
+          cacheable = false;
+        }
+      }
+    }
+  });
+  return { model, cacheable };
 }
 
 export const generatePreview = async (
   mesh: Blob,
   fileType: Mesh['fileType'] = 'glb',
-) => {
+): Promise<MeshPreviewImage> => {
+  let cacheable = true;
   const arrayBuffer = await mesh.arrayBuffer();
 
   let scene: THREE.Scene;
@@ -383,7 +406,8 @@ export const generatePreview = async (
     scene = new THREE.Scene();
     scene.add(objGroup);
   } else if (fileType === 'fbx') {
-    const model = await parseFbxPreview(arrayBuffer);
+    const { model, cacheable: complete } = await parseFbxPreview(arrayBuffer);
+    cacheable = complete;
     model.scale.setScalar(0.01);
     scene = new THREE.Scene();
     scene.add(model);
@@ -398,7 +422,7 @@ export const generatePreview = async (
     scene.add(gltf.scene);
   }
 
-  return renderSceneToDataUrl(scene);
+  return { dataUrl: renderSceneToDataUrl(scene), cacheable };
 };
 
 // Render an OpenSCAD OFF file (which carries per-face color() data) to a PNG

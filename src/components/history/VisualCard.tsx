@@ -100,7 +100,7 @@ export function VisualCard({
     conversationId: conversation.id,
     userId: conversation.user_id,
     enabled: !!preview,
-    generateBlob: async () => {
+    generate: async () => {
       if (!preview) throw new Error('No preview');
       if (preview.type === 'mesh') {
         // A provider may return GLB for an FBX request. The completed row
@@ -119,7 +119,7 @@ export function VisualCard({
             `${conversation.user_id}/${conversation.id}/${preview.meshId}.${mesh.file_type}`,
           );
         if (error || !meshBlob) throw error ?? new Error('Mesh blob missing');
-        return dataUrlToBlob(await generatePreview(meshBlob, mesh.file_type));
+        return generatePreview(meshBlob, mesh.file_type);
       }
       // Use the PREVIEW path (not EXPORT) so we get the OFF companion file
       // with per-face color() data alongside the STL — matches what the live
@@ -128,9 +128,9 @@ export function VisualCard({
       const { stl, off } = await previewScadColored(preview.code);
       if (off) {
         const colored = await generateColoredPreview(off);
-        if (colored) return dataUrlToBlob(colored);
+        if (colored) return { dataUrl: colored, cacheable: true };
       }
-      return dataUrlToBlob(await generatePreview(stl, 'stl'));
+      return generatePreview(stl, 'stl');
     },
   });
 
@@ -293,9 +293,4 @@ function findLatestVisualPreview(
     }
   }
   return null;
-}
-
-async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  const response = await fetch(dataUrl);
-  return response.blob();
 }
