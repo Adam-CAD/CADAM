@@ -1,5 +1,6 @@
 import { Uint8ArrayReader, ZipReader, type FileEntry } from '@zip.js/zip.js';
 import { Buffer } from 'node:buffer';
+import { isRecord } from './api';
 
 const MAX_MODEL_BYTES = 50 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 64;
@@ -48,10 +49,9 @@ const providerFile = (value: unknown) =>
     : undefined;
 
 function outputUrl(payload: unknown, preferFbx: boolean): URL {
-  if (!payload || typeof payload !== 'object')
-    throw new InvalidFalOutput('Missing output');
-  const files = payload as Record<string, unknown>;
-  const formats = files.model_urls as Record<string, unknown> | undefined;
+  if (!isRecord(payload)) throw new InvalidFalOutput('Missing output');
+  const files = payload;
+  const formats = isRecord(files.model_urls) ? files.model_urls : undefined;
   const value =
     (preferFbx
       ? (providerFile(files.model_fbx) ?? providerFile(formats?.fbx))
@@ -183,13 +183,13 @@ export async function fetchFalModel(
   const signal = AbortSignal.timeout(45000);
   const response = await fetch(url, {
     signal,
-    redirect: 'error',
+    redirect: 'manual',
     credentials: 'omit',
   });
   if (!response.ok) {
     await response.body?.cancel();
     const { status } = response;
-    if (status >= 400 && status < 500 && ![408, 425, 429].includes(status)) {
+    if (status >= 300 && status < 500 && ![408, 425, 429].includes(status)) {
       throw new InvalidFalOutput('Provider model is unavailable');
     }
     throw new Error('Cannot fetch provider output');

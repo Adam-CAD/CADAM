@@ -1,3 +1,4 @@
+import type { Database } from '@shared/database';
 import { corsHeaders, isRecord } from './api';
 import { fal } from '@fal-ai/client';
 import { GoogleGenAI } from '@google/genai';
@@ -718,7 +719,7 @@ export async function handleMeshRequest(req: Request) {
 
 // The provider may deliver before this insert commits. An unknown signed request
 // receives a retryable response; callback URLs never choose a resource or bucket.
-async function recordFalJob(
+export async function recordFalJob(
   client: SupabaseClient,
   requestId: string,
   target: { mesh_id: string } | { preview_id: string },
@@ -726,14 +727,27 @@ async function recordFalJob(
   conversationId: string,
   preferredFormat: MeshFileType,
 ) {
-  const { error } = await client.from('fal_jobs').insert({
+  const job: Database['public']['Tables']['fal_jobs']['Insert'] = {
     request_id: requestId,
     ...target,
     user_id: userId,
     conversation_id: conversationId,
     preferred_format: preferredFormat,
-  });
-  if (error) throw error;
+  };
+  // An insert may have committed even if its response was lost. Never replace
+  // a mapping or reset a delivery lease while recovering that response.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { error } = await client.from('fal_jobs').insert(job);
+    if (!error) return;
+    const { data } = await client
+      .from('fal_jobs')
+      .select('request_id')
+      .match(job)
+      .maybeSingle();
+    if (data) return;
+    if (attempt === 2 || error.code === '23503') throw error;
+    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
 }
 
 // Function that submits a mesh job to fal
@@ -1173,13 +1187,16 @@ async function submitMeshJob(
         enable_pbr: true, // Max quality feature
       };
 
-      const { request_id } = await fal.queue.submit('meshy/v7.1/image-to-3d', {
-        input: meshyInput,
-        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
-      });
+      const { request_id: requestId } = await fal.queue.submit(
+        'meshy/v7.1/image-to-3d',
+        {
+          input: meshyInput,
+          webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
+        },
+      );
       await recordFalJob(
         supabaseClient,
-        request_id,
+        requestId,
         { mesh_id: meshId },
         userId,
         conversationId,
@@ -1385,13 +1402,16 @@ Output:`;
 
       debugLog('SAM 3D input:', JSON.stringify(sam3dInput, null, 2));
 
-      const { request_id } = await fal.queue.submit('fal-ai/sam-3/3d-objects', {
-        input: sam3dInput,
-        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
-      });
+      const { request_id: requestId } = await fal.queue.submit(
+        'fal-ai/sam-3/3d-objects',
+        {
+          input: sam3dInput,
+          webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
+        },
+      );
       await recordFalJob(
         supabaseClient,
-        request_id,
+        requestId,
         { mesh_id: meshId },
         userId,
         conversationId,
@@ -1430,7 +1450,7 @@ Output:`;
           : { face_limit: TEXTURELESS_MAX_POLYGONS }),
       };
       try {
-        const { request_id } = await fal.queue.submit(
+        const { request_id: requestId } = await fal.queue.submit(
           'tripo3d/tripo/v2.5/image-to-3d',
           {
             input: tripoInput,
@@ -1439,7 +1459,7 @@ Output:`;
         );
         await recordFalJob(
           supabaseClient,
-          request_id,
+          requestId,
           { mesh_id: meshId },
           userId,
           conversationId,
@@ -1492,10 +1512,14 @@ Output:`;
       requestData: { meshId, model, meshTopology, polygonCount },
     });
 
-    await supabaseClient
+    const { data: failed } = await supabaseClient
       .from('meshes')
       .update({ status: 'failure' })
-      .eq('id', meshId);
+      .eq('id', meshId)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
+    if (!failed) return;
 
     const channel = supabaseClient.channel(`mesh-updates-${userId}`, {
       config: { private: true },
@@ -1672,7 +1696,7 @@ async function submitPreviewJob(
       throw new Error('No valid images for 3D generation');
     }
 
-    const { request_id } = await fal.queue.submit(
+    const { request_id: requestId } = await fal.queue.submit(
       'fal-ai/hunyuan3d/v2/mini/turbo',
       {
         input: {
@@ -1683,7 +1707,7 @@ async function submitPreviewJob(
     );
     await recordFalJob(
       supabaseClient,
-      request_id,
+      requestId,
       { preview_id: previewData.id },
       userId,
       conversationId,
@@ -1703,7 +1727,8 @@ async function submitPreviewJob(
       await supabaseClient
         .from('previews')
         .update({ status: 'failure' })
-        .eq('id', previewId);
+        .eq('id', previewId)
+        .eq('status', 'pending');
     }
   }
   // Don't need to send update to channel because it's not a mesh we care about
@@ -1740,7 +1765,7 @@ async function createHunyuanPreview(
     if (previewData) {
       previewId = previewData.id;
       // Hunyuan3D Mini Turbo for fast preview generation
-      const { request_id } = await fal.queue.submit(
+      const { request_id: requestId } = await fal.queue.submit(
         'fal-ai/hunyuan3d/v2/mini/turbo',
         {
           input: {
@@ -1751,7 +1776,7 @@ async function createHunyuanPreview(
       );
       await recordFalJob(
         supabaseClient,
-        request_id,
+        requestId,
         { preview_id: previewData.id },
         userId,
         conversationId,
@@ -1764,7 +1789,8 @@ async function createHunyuanPreview(
       await supabaseClient
         .from('previews')
         .update({ status: 'failure' })
-        .eq('id', previewId);
+        .eq('id', previewId)
+        .eq('status', 'pending');
     debugLog(
       `Error creating Hunyuan preview: ${error instanceof Error ? error.message : String(error)}`,
     );

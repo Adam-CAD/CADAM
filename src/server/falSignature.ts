@@ -1,10 +1,12 @@
-import {
-  createHash,
-  createPublicKey,
-  type JsonWebKey,
-  verify,
-} from 'node:crypto';
+import { createHash, createPublicKey, verify } from 'node:crypto';
+import { z } from 'zod';
 import { requiredEnv } from './env';
+
+const signingKey = z.object({
+  kty: z.literal('OKP'),
+  crv: z.literal('Ed25519'),
+  x: z.string(),
+});
 
 const JWKS_URL = 'https://rest.fal.ai/.well-known/jwks.json';
 type PublicKey = ReturnType<typeof createPublicKey>;
@@ -20,10 +22,15 @@ async function getKeys(): Promise<PublicKey[]> {
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error('FAL signing keys unavailable');
-    const jwks = (await response.json()) as { keys: JsonWebKey[] };
-    const keys = jwks.keys
-      .filter((key) => key.kty === 'OKP' && key.crv === 'Ed25519')
-      .map((key) => createPublicKey({ key, format: 'jwk' }));
+    const jwks = z
+      .object({ keys: z.array(z.unknown()) })
+      .parse(await response.json());
+    const keys = jwks.keys.flatMap((value) => {
+      const key = signingKey.safeParse(value);
+      return key.success
+        ? [createPublicKey({ key: key.data, format: 'jwk' })]
+        : [];
+    });
     if (!keys.length) throw new Error('FAL signing keys unavailable');
     cachedKeys = { keys, expires: Date.now() + 60 * 1000 };
     return keys;

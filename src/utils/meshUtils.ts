@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTF, GLTFLoader } from 'three-stdlib';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Mesh } from '@shared/types';
@@ -364,6 +365,11 @@ export const generatePreview = async (
     // Create scene and add the OBJ group
     scene = new THREE.Scene();
     scene.add(objGroup);
+  } else if (fileType === 'fbx') {
+    const model = new FBXLoader().parse(arrayBuffer, '');
+    model.scale.setScalar(0.01);
+    scene = new THREE.Scene();
+    scene.add(model);
   } else {
     // Handle GLB files (original logic)
     const loader = new GLTFLoader();

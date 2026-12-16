@@ -38,7 +38,8 @@ async function processDelivery(
     return data?.finished ? acknowledge() : retry();
   }
 
-  const id = job.mesh_id ?? job.preview_id!;
+  const id = job.mesh_id ?? job.preview_id;
+  if (!id) throw new Error('FAL job has no target');
   const table = job.mesh_id ? 'meshes' : 'previews';
   try {
     const { data: row, error: rowError } = await client

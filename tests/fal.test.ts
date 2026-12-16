@@ -3,7 +3,7 @@ import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { afterEach, mock, test } from 'node:test';
 import { zipSync } from 'fflate';
 import { handleFalWebhookRequest } from '../src/server/falWebhook';
-import { handleMeshRequest } from '../src/server/mesh';
+import { handleMeshRequest, recordFalJob } from '../src/server/mesh';
 import {
   assertImageReferences,
   generateImageWithFalFlux,
@@ -231,7 +231,7 @@ test('declared and actual body sizes are bounded', async () => {
 test('unavailable model files fail the job while temporary errors allow retries', async () => {
   let status = 404;
   mock.method(globalThis, 'fetch', async () => new Response(null, { status }));
-  for (status of [403, 404, 410]) {
+  for (status of [302, 403, 404, 410]) {
     await assert.rejects(fetchFalModel(payload, 'glb'), InvalidFalOutput);
   }
   for (status of [408, 429, 503]) {
@@ -242,6 +242,22 @@ test('unavailable model files fail the job while temporary errors allow retries'
   }
 });
 
+test('FBX requests keep the delivered file type when only GLB is available', async () => {
+  const fbx = Buffer.alloc(28);
+  fbx.write('Kaydara FBX Binary  \0\x1a\0');
+  fbx.writeUInt32LE(7400, 23);
+  const fbxUrl = 'https://fal.media/files/fixture.fbx';
+  mock.method(
+    globalThis,
+    'fetch',
+    async (url: URL) =>
+      new Response(url.href === fbxUrl ? fbx : fixtureModel()),
+  );
+  const both = { ...payload, model_fbx: { url: fbxUrl } };
+  assert.equal((await fetchFalModel(both, 'fbx')).fileType, 'fbx');
+  assert.equal((await fetchFalModel(payload, 'fbx')).fileType, 'glb');
+});
+
 test('model download forbids redirects, validates content, and accepts the normal archive wrapper', async () => {
   const glb = fixtureModel();
   let body = zipSync({
@@ -249,7 +265,7 @@ test('model download forbids redirects, validates content, and accepts the norma
     'asset/readme.txt': Buffer.from('fixture'),
   });
   mock.method(globalThis, 'fetch', async (_url: URL, init: RequestInit) => {
-    assert.equal(init.redirect, 'error');
+    assert.equal(init.redirect, 'manual');
     return new Response(Buffer.from(body));
   });
   assert.deepEqual((await fetchFalModel(payload, 'glb')).bytes, glb);
@@ -371,6 +387,47 @@ for (const table of ['meshes', 'previews']) {
       assert.equal(finished, true);
     },
   );
+}
+
+for (const committed of [true, false]) {
+  test(`job insert recovers after an unavailable response (committed: ${committed})`, async () => {
+    const requestId = randomUUID();
+    const user = randomUUID();
+    const conversation = randomUUID();
+    const target = { mesh_id: randomUUID() };
+    let inserts = 0;
+    mock.method(
+      globalThis,
+      'fetch',
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        assert.equal(url.pathname, '/rest/v1/fal_jobs');
+        if (init?.method === 'POST') {
+          inserts++;
+          assert.equal(JSON.parse(String(init.body)).request_id, requestId);
+          return new Response(null, { status: inserts === 1 ? 503 : 201 });
+        }
+        assert.equal(init?.method, 'GET');
+        assert.equal(url.searchParams.get('request_id'), 'eq.' + requestId);
+        assert.equal(url.searchParams.get('mesh_id'), 'eq.' + target.mesh_id);
+        assert.equal(url.searchParams.get('user_id'), 'eq.' + user);
+        assert.equal(
+          url.searchParams.get('conversation_id'),
+          'eq.' + conversation,
+        );
+        return Response.json(committed ? [{ request_id: requestId }] : []);
+      },
+    );
+    await recordFalJob(
+      getServiceRoleSupabaseClient(),
+      requestId,
+      target,
+      user,
+      conversation,
+      'glb',
+    );
+    assert.equal(inserts, committed ? 1 : 2);
+  });
 }
 
 test('unknown provider job waits for submission correlation and performs no model work', async () => {
