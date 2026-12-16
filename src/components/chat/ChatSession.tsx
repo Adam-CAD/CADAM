@@ -494,7 +494,7 @@ export function ChatSession({
               thumbnailDataUrl = await generateColoredPreview(off);
             }
             if (!thumbnailDataUrl) {
-              thumbnailDataUrl = await generatePreview(stl, 'stl');
+              thumbnailDataUrl = (await generatePreview(stl, 'stl')).dataUrl;
             }
             const thumbnailBlob = await fetch(thumbnailDataUrl).then(
               (response) => response.blob(),

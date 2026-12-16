@@ -29,7 +29,8 @@ export function MeshImagePreview({ meshId }: { meshId: string }) {
       }
       return generatePreview(meshBlob, meshData?.file_type || 'glb');
     },
-    staleTime: Infinity,
+    select: (preview) => preview?.dataUrl,
+    staleTime: (query) => (query.state.data?.cacheable ? Infinity : 0),
   });
 
   if (!isMeshDataLoading && !meshData) {

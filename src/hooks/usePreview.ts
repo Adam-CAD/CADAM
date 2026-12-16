@@ -3,10 +3,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
+import type { MeshPreviewImage } from '@/utils/meshUtils';
+
 interface UsePreviewOptions {
   id: string | undefined;
   conversationId: string;
-  generateBlob: () => Promise<Blob>;
+  generate: () => Promise<MeshPreviewImage>;
   enabled?: boolean;
   userId?: string;
 }
@@ -19,7 +21,7 @@ interface UsePreviewOptions {
 export function usePreview({
   id,
   conversationId,
-  generateBlob,
+  generate,
   enabled = true,
   userId: userIdProp,
 }: UsePreviewOptions): UseQueryResult<string> {
@@ -31,16 +33,20 @@ export function usePreview({
     queryKey: ['preview', conversationId, id, ...(share ? [share.key] : [])],
     queryFn: async () => {
       if (!userId || !id) throw new Error('usePreview: missing userId or id');
-      if (share) return blobToDataUrl(await generateBlob());
+      if (share) return generate();
       const storagePath = `${userId}/${conversationId}/preview-${id}`;
 
       const { data: existing } = await supabase.storage
         .from('images')
         .download(storagePath);
 
-      if (existing) return blobToDataUrl(existing);
+      if (existing) {
+        return { dataUrl: await blobToDataUrl(existing), cacheable: true };
+      }
 
-      const blob = await generateBlob();
+      const preview = await generate();
+      if (!preview.cacheable) return preview;
+      const blob = await (await fetch(preview.dataUrl)).blob();
 
       const { error: uploadError } = await supabase.storage
         .from('images')
@@ -53,10 +59,11 @@ export function usePreview({
         console.warn('[usePreview] upload failed, continuing:', uploadError);
       }
 
-      return blobToDataUrl(blob);
+      return preview;
     },
     enabled: enabled && !!userId && !!id,
-    staleTime: Infinity,
+    select: (preview) => preview.dataUrl,
+    staleTime: (query) => (query.state.data?.cacheable ? Infinity : 0),
     retry: false,
   });
 }

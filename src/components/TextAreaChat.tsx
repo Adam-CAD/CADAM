@@ -853,7 +853,11 @@ function TextAreaChat({
       }
 
       // If preview doesn't exist, generate it with the correct file type
-      const preview = await generatePreview(file, fileExtension);
+      const { dataUrl: preview, cacheable } = await generatePreview(
+        file,
+        fileExtension,
+      );
+      if (!cacheable) return preview;
 
       // Only upload if the current user is the conversation owner
       if (session?.user.id === conversation.user_id) {
