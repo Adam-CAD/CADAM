@@ -48,27 +48,51 @@ export function ShareContent({
   const isPublic = privacy === 'public';
   const shareLink = isPublic && linkKey ? linkFor(linkKey) : null;
 
-  const copyToClipboard = async (link: string) => {
+  const copyToClipboard = async (link: string | Promise<string>) => {
     try {
-      await navigator.clipboard.writeText(link);
+      if (typeof link === 'string') {
+        await navigator.clipboard.writeText(link);
+      } else if (
+        typeof ClipboardItem !== 'undefined' &&
+        navigator.clipboard?.write
+      ) {
+        // WebKit requires write() during the click. Supply the confirmed link
+        // asynchronously so the clipboard only changes after a successful save.
+        const text = link.then(
+          (url) => new Blob([url], { type: 'text/plain' }),
+        );
+        await Promise.all([
+          text,
+          navigator.clipboard.write([
+            new ClipboardItem({ 'text/plain': text }),
+          ]),
+        ]);
+      } else {
+        const url = await link;
+        await navigator.clipboard.writeText(url);
+      }
       setJustCopied(true);
       setTimeout(() => setJustCopied(false), 2000);
     } catch {
+      // The privacy mutation reports its own error if saving failed.
+      if (typeof link !== 'string' && !(await link.catch(() => null))) return;
       toast({
         title: 'Couldn’t copy the link. Select the link to copy it manually.',
       });
     }
   };
 
-  const { mutate: changePrivacy, isPending } = useMutation({
+  const {
+    mutate: changePrivacy,
+    mutateAsync: savePrivacy,
+    isPending,
+  } = useMutation({
     mutationFn: (newPrivacy: 'public' | 'private') =>
       setConversationPrivacy({ conversationId, newPrivacy }),
     onSuccess: (saved) => {
       queryClient.setQueryData(['conversation', saved.id], saved);
       void queryClient.invalidateQueries({ queryKey: ['conversations'] });
-      if (saved.privacy === 'public')
-        void copyToClipboard(linkFor(saved.link_key));
-      else setJustCopied(false);
+      if (saved.privacy === 'private') setJustCopied(false);
     },
     onError: () =>
       toast({
@@ -209,7 +233,12 @@ export function ShareContent({
         <Button
           variant="light"
           disabled={isPending}
-          onClick={() => changePrivacy('public')}
+          onClick={() => {
+            const link = savePrivacy('public').then((saved) =>
+              linkFor(saved.link_key),
+            );
+            void copyToClipboard(link);
+          }}
         >
           Share
         </Button>
