@@ -857,7 +857,6 @@ function TextAreaChat({
         file,
         fileExtension,
       );
-      if (!cacheable) return preview;
 
       // Only upload if the current user is the conversation owner
       if (session?.user.id === conversation.user_id) {
@@ -865,10 +864,14 @@ function TextAreaChat({
         const response = await fetch(preview);
         const blob = await response.blob();
 
-        // Save the preview to storage
+        // Mesh edits look up references by prefix. Only complete thumbnails
+        // belong at the exact path used by the preview cache.
+        const referencePath = cacheable
+          ? previewPath
+          : `${previewPath}-reference`;
         const { error: uploadError } = await supabase.storage
           .from('images')
-          .upload(previewPath, blob, {
+          .upload(referencePath, blob, {
             contentType: 'image/png',
             upsert: true,
           });
@@ -877,6 +880,8 @@ function TextAreaChat({
           console.error('Error uploading preview:', uploadError);
           return preview; // Return the preview anyway even if upload fails
         }
+
+        if (!cacheable) return preview;
 
         // Get the signed URL of the uploaded preview
         const { data } = await supabase.storage
@@ -1138,6 +1143,7 @@ function TextAreaChat({
     if (mesh?.source === 'upload') {
       try {
         const fileExtension = mesh.fileType || 'glb'; // Default to glb if fileType is not set
+        const previewPath = `${session?.user?.id}/${conversation.id}/preview-${mesh.id}`;
         await Promise.all([
           supabase.storage
             .from('meshes')
@@ -1146,9 +1152,7 @@ function TextAreaChat({
             ]),
           supabase.storage
             .from('images')
-            .remove([
-              `${session?.user?.id}/${conversation.id}/preview-${mesh.id}`,
-            ]),
+            .remove([previewPath, `${previewPath}-reference`]),
         ]);
       } catch (error) {
         console.error('Error removing mesh:', error);
