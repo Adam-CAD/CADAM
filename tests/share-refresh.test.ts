@@ -8,7 +8,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import { createServer } from 'vite';
+import { createServer, normalizePath } from 'vite';
 import type { SharedConversation } from '../shared/share';
 import type { GenerationStatus } from '../shared/types';
 import { shareRefetchInterval } from '../src/hooks/sharedAssets';
@@ -62,6 +62,7 @@ test('the canonical share query polls while either asset type is pending and sto
 });
 
 async function createShareTestServer() {
+  const supabaseId = normalizePath(resolve('src/lib/supabase.ts'));
   // Use Vite for the same alias and import.meta.env handling as the browser.
   return createServer({
     configFile: false,
@@ -72,7 +73,7 @@ async function createShareTestServer() {
       {
         name: 'offline-share-tests',
         load(id) {
-          if (id === resolve('src/lib/supabase.ts')) {
+          if (id === supabaseId) {
             return 'export const supabase = {};';
           }
         },
