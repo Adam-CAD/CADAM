@@ -33,3 +33,7 @@ WITH CHECK (user_id = (SELECT auth.uid())
                  WHERE c.id = images.conversation_id AND c.user_id = (SELECT auth.uid())));
 
 ALTER TABLE "public"."images" ENABLE ROW LEVEL SECURITY;
+
+-- Preserve deletion of legacy rows until ownership reconciliation is complete.
+ALTER TABLE "public"."images" ADD CONSTRAINT "images_conversation_id_fkey_legacy" FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
+ALTER TABLE "public"."images" VALIDATE CONSTRAINT "images_conversation_id_fkey_legacy";

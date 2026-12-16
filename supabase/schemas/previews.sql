@@ -41,3 +41,11 @@ WITH CHECK (user_id = (SELECT auth.uid())
     AND EXISTS (SELECT 1 FROM public.meshes m
                  WHERE m.id = previews.mesh_id AND m.conversation_id = previews.conversation_id
                    AND m.user_id = (SELECT auth.uid())));
+
+-- Preserve deletion of legacy rows until ownership reconciliation is complete.
+ALTER TABLE "public"."previews" ADD CONSTRAINT "previews_conversation_id_fkey_legacy" FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON UPDATE CASCADE ON DELETE CASCADE not valid;
+ALTER TABLE "public"."previews" VALIDATE CONSTRAINT "previews_conversation_id_fkey_legacy";
+
+-- Preserve deletion of legacy rows until ownership reconciliation is complete.
+ALTER TABLE "public"."previews" ADD CONSTRAINT "previews_mesh_id_fkey_legacy" FOREIGN KEY (mesh_id) REFERENCES meshes(id) ON DELETE CASCADE not valid;
+ALTER TABLE "public"."previews" VALIDATE CONSTRAINT "previews_mesh_id_fkey_legacy";

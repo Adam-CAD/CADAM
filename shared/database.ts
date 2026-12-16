@@ -157,6 +157,13 @@ export type Database = {
             referencedRelation: 'conversations';
             referencedColumns: ['id', 'user_id'];
           },
+          {
+            foreignKeyName: 'images_conversation_id_fkey_legacy';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'conversations';
+            referencedColumns: ['id'];
+          },
         ];
       };
       meshes: {
@@ -198,12 +205,19 @@ export type Database = {
             referencedRelation: 'conversations';
             referencedColumns: ['id', 'user_id'];
           },
+          {
+            foreignKeyName: 'meshes_conversation_id_fkey_legacy';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'conversations';
+            referencedColumns: ['id'];
+          },
         ];
       };
       messages: {
         Row: {
-          conversation_id: string;
           content: Json | null;
+          conversation_id: string;
           created_at: string;
           id: string;
           metadata: Json;
@@ -213,8 +227,8 @@ export type Database = {
           role: string;
         };
         Insert: {
-          conversation_id: string;
           content?: Json | null;
+          conversation_id: string;
           created_at?: string;
           id?: string;
           metadata?: Json;
@@ -224,8 +238,8 @@ export type Database = {
           role: string;
         };
         Update: {
-          conversation_id?: string;
           content?: Json | null;
+          conversation_id?: string;
           created_at?: string;
           id?: string;
           metadata?: Json;
@@ -281,11 +295,25 @@ export type Database = {
             referencedColumns: ['id', 'user_id'];
           },
           {
+            foreignKeyName: 'previews_conversation_id_fkey_legacy';
+            columns: ['conversation_id'];
+            isOneToOne: false;
+            referencedRelation: 'conversations';
+            referencedColumns: ['id'];
+          },
+          {
             foreignKeyName: 'previews_mesh_id_fkey';
             columns: ['mesh_id', 'conversation_id', 'user_id'];
             isOneToOne: false;
             referencedRelation: 'meshes';
             referencedColumns: ['id', 'conversation_id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'previews_mesh_id_fkey_legacy';
+            columns: ['mesh_id'];
+            isOneToOne: false;
+            referencedRelation: 'meshes';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -365,6 +393,10 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      set_conversation_suggestions: {
+        Args: { p_conversation_id: string; p_suggestions: Json };
+        Returns: undefined;
       };
     };
     Enums: {
