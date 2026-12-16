@@ -358,7 +358,8 @@ for (const table of ['meshes', 'previews']) {
                 id + '.glb',
               ].join('/'),
             );
-            assert.deepEqual(Buffer.from(init?.body as Uint8Array), glb);
+            assert.ok(init?.body instanceof Uint8Array);
+            assert.deepEqual(Buffer.from(init.body), glb);
             uploads++;
             return Response.json({ Key: id });
           }

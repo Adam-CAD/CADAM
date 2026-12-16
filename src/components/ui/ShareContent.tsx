@@ -1,3 +1,4 @@
+import type { Conversation } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { ClipboardCheck, CopyIcon, Loader2 } from 'lucide-react';
 import { Suspense, useRef, useState } from 'react';
@@ -89,8 +90,19 @@ export function ShareContent({
   } = useMutation({
     mutationFn: (newPrivacy: 'public' | 'private') =>
       setConversationPrivacy({ conversationId, newPrivacy }),
-    onSuccess: (saved) => {
-      queryClient.setQueryData(['conversation', saved.id], saved);
+    onSuccess: async (saved) => {
+      const queryKey = ['conversation', saved.id];
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData<Conversation>(
+        queryKey,
+        (current) =>
+          current && {
+            ...current,
+            privacy: saved.privacy,
+            link_key: saved.link_key,
+          },
+      );
+      void queryClient.invalidateQueries({ queryKey, exact: true });
       void queryClient.invalidateQueries({ queryKey: ['conversations'] });
       if (saved.privacy === 'private') setJustCopied(false);
     },

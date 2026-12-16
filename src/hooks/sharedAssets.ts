@@ -1,14 +1,12 @@
 import type { SharedConversation } from '@shared/share';
 import type { QueryState } from '@tanstack/react-query';
 
-export class ShareNotFound extends Error {}
-
 export function shareRefetchInterval({
-  state: { data, error },
+  state: { data },
 }: {
-  state: Pick<QueryState<SharedConversation>, 'data' | 'error'>;
+  state: Pick<QueryState<SharedConversation | null>, 'data'>;
 }) {
-  if (!data || error instanceof ShareNotFound) return false;
+  if (!data) return false;
   const pending =
     data.images.some((image) => image.status === 'pending') ||
     data.meshes.some((mesh) => mesh.status === 'pending');
