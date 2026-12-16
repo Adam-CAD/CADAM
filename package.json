@@ -82,6 +82,7 @@
     "framer-motion": "^12.16.0",
     "image-type": "^6.1.0",
     "input-otp": "^1.2.4",
+    "katex": "0.18.2",
     "lottie-react": "^2.4.1",
     "lucide-react": "^0.446.0",
     "motion": "^12.39.0",
@@ -108,7 +109,7 @@
   "overrides": {
     "fflate": "$fflate",
     "mermaid": "11.16.1",
-    "katex": "0.18.2"
+    "katex": "$katex"
   },
   "devDependencies": {
     "@eslint/js": "^9.11.1",

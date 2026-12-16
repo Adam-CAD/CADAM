@@ -1,5 +1,6 @@
 'use client';
 
+import 'katex/dist/katex.min.css';
 import { useControllableState } from '@radix-ui/react-use-controllable-state';
 import {
   Collapsible,
