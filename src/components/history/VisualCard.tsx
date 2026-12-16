@@ -39,7 +39,6 @@ import {
   asParametricParts,
   getBuildParametricModelOutput,
 } from '@shared/parametricParts';
-import type { MeshFileType } from '@shared/types';
 
 interface VisualCardProps {
   conversation: HistoryConversation;
@@ -53,7 +52,7 @@ interface VisualCardProps {
 
 type VisualPreview =
   | { type: 'artifact'; key: string; code: string }
-  | { type: 'mesh'; key: string; meshId: string; fileType: MeshFileType }
+  | { type: 'mesh'; key: string; meshId: string }
   | null;
 
 export function VisualCard({
@@ -104,13 +103,23 @@ export function VisualCard({
     generateBlob: async () => {
       if (!preview) throw new Error('No preview');
       if (preview.type === 'mesh') {
+        // A provider may return GLB for an FBX request. The completed row
+        // records which format was actually stored.
+        const { data: mesh, error: meshError } = await supabase
+          .from('meshes')
+          .select('file_type')
+          .eq('id', preview.meshId)
+          .eq('conversation_id', conversation.id)
+          .eq('status', 'success')
+          .single();
+        if (meshError) throw meshError;
         const { data: meshBlob, error } = await supabase.storage
           .from('meshes')
           .download(
-            `${conversation.user_id}/${conversation.id}/${preview.meshId}.${preview.fileType}`,
+            `${conversation.user_id}/${conversation.id}/${preview.meshId}.${mesh.file_type}`,
           );
         if (error || !meshBlob) throw error ?? new Error('Mesh blob missing');
-        return dataUrlToBlob(await generatePreview(meshBlob, preview.fileType));
+        return dataUrlToBlob(await generatePreview(meshBlob, mesh.file_type));
       }
       // Use the PREVIEW path (not EXPORT) so we get the OFF companion file
       // with per-face color() data alongside the STL — matches what the live
@@ -270,7 +279,6 @@ function findLatestVisualPreview(
         type: 'mesh',
         key: part.output.id,
         meshId: part.output.id,
-        fileType: part.output.fileType,
       };
     }
     if (part.type === 'tool-build_parametric_model') {
