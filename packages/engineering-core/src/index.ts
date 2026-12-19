@@ -88,7 +88,9 @@ export const workflowStepSchema = z.object({
   requiredEvidence: z.array(z.string().max(200)).default([]),
   evidenceRefs: z.array(z.string().max(500)).default([]),
   ownerRole: z.string().max(100).optional(),
-  humanApprovalRequired: z.boolean().default(false)
+  humanApprovalRequired: z.boolean().default(false),
+  humanApprovedAt: z.string().datetime().optional(),
+  humanApprovedBy: z.string().min(1).max(160).optional()
 }).strict();
 export type WorkflowStep = z.infer<typeof workflowStepSchema>;
 
@@ -122,8 +124,8 @@ export const workflowSchema = z.object({
         ctx.addIssue({ code: "custom", path: ["steps", index, "evidenceRefs"], message: `Missing required evidence: ${missing.join(", ")}` });
       }
     }
-    if (step.status === "completed" && step.humanApprovalRequired && !workflow.steps.some(candidate => candidate.id === step.id && candidate.status === "completed")) {
-      ctx.addIssue({ code: "custom", path: ["steps", index], message: "Human approval gate not satisfied" });
+    if (step.status === "completed" && step.humanApprovalRequired && (!step.humanApprovedAt || !step.humanApprovedBy)) {
+      ctx.addIssue({ code: "custom", path: ["steps", index], message: "Completed approval-gated steps require humanApprovedAt and humanApprovedBy" });
     }
   });
 });
