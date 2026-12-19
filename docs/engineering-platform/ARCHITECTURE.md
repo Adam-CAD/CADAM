@@ -1,6 +1,6 @@
 # CADAM Engineering Platform — capability architecture
 
-**Status:** architecture and workflow foundation; not a claim that every listed discipline is already implemented. Current executable geometry engine is OpenSCAD. Discipline-grade deliverables require specialist backends and validation gates.
+**Status:** executable foundation packages now exist for shared engineering data, IFC inspection, P&ID graph validation, thermoplastic bend allowance and shop-job control, plus local OpenSCAD MCP. These are bounded implementation slices—not full BIM authoring, Revit/Plant 3D native integrations, fabrication machine control or engineering-code certification.
 
 ## Product direction
 Evolve CADAM from text-to-solid into an AI-orchestrated engineering workspace with a shared project model, discipline workbenches, revisioned deliverables, traceable checks, and workshop execution packs. AI providers plan and author; deterministic engineering services validate, calculate, translate, and export.
@@ -18,6 +18,14 @@ Evolve CADAM from text-to-solid into an AI-orchestrated engineering workspace wi
 | Thermoplastic fabrication | Sheet/pipe/duct parts, grade, thickness, bend radii, weld joints, cut lists, nesting | STEP, DXF, SVG, PDF, CSV, CNC post-processors | Design → material selection → flat pattern → nesting → cut → form → join → inspect → test → dossier |
 | Workshop / manufacturing | Routing, operations, work centres, tooling, labor, QC, travelers, serial/lot traceability | ERP/MRP APIs, CSV/XLSX, barcode/QR, CNC and inspection adapters | Estimate → traveler → manufacture → QC → pack/ship |
 | Facilities / asset lifecycle | Equipment register, spaces, maintainable assets, inspection and maintenance data | IFC, COBie, CMMS/EAM | Handover → asset validation → maintenance plan → work order |
+
+## Implemented software slices
+
+- `packages/engineering-core`: Zod contracts for multi-discipline projects, assets, revisions, issues and workflows; dependency-cycle and release-gate checks.
+- `packages/bim-ifc`: IFC STEP envelope/schema/entity inventory plus a `web-ifc` parser adapter. Parser acceptance is not a full IDS/MVD, geometry, clash or code-compliance validation.
+- `packages/plant-engineering`: P&ID graph model for equipment/instruments/valves and line segments, with endpoint/tag validation and disconnected-node/design-basis warnings. It is not yet a full P&ID editor or hydraulic/piping design solver.
+- `packages/fabrication-engineering`: bend allowance calculation using a supplied, procedure-backed K-factor and a controlled shop-job/traveler model. It does not infer process parameters or machine-ready NC output.
+- `packages/cadam-mcp`: local OpenSCAD workspace/model/export tools.
 
 ## Shared project information model
 Every project needs project/site metadata, units and coordinate reference system, discipline, stage, status and revision; stable GUIDs and typed relationships; requirements linked to model objects and verification evidence; materials with grade/standard/manufacturer/batch/certificate; change sets, reviews, approvals, audit trail and immutable released snapshots. AI-generated content is always marked DRAFT / UNVERIFIED until reviewed.
