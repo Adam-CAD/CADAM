@@ -1,0 +1,55 @@
+name: CADAM MCP smoke test
+
+on:
+  push:
+    branches: [cadam-ai-foundation]
+    paths:
+      - "packages/cadam-mcp/**"
+      - ".github/workflows/cadam-mcp-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: packages/cadam-mcp/package.json
+
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes openscad
+
+      - name: Install MCP dependencies
+        working-directory: packages/cadam-mcp
+        run: npm install --no-audit --no-fund
+
+      - name: Compile MCP server
+        working-directory: packages/cadam-mcp
+        run: npm run build
+
+      - name: Export trail-run smoke-test model to STL
+        run: |
+          mkdir -p test-output
+          openscad -o test-output/trail-run-test.stl packages/cadam-mcp/test/fixtures/trail-run-test.scad
+          test -s test-output/trail-run-test.stl
+          file test-output/trail-run-test.stl
+
+      - name: Upload generated STL
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadam-trail-run-test-stl
+          path: test-output/trail-run-test.stl
+          if-no-files-found: error
+          retention-days: 14
