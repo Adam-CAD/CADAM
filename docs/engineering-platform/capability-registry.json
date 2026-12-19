@@ -1,0 +1,221 @@
+{
+  "schemaVersion": "1.0.0",
+  "product": "CADAM Engineering Workbench",
+  "status": "capability-plan",
+  "unitsDefault": "mm",
+  "workbenches": [
+    {
+      "id": "mechanical",
+      "name": "Mechanical CAD",
+      "status": "planned",
+      "formats": [
+        "SCAD",
+        "STEP",
+        "IGES",
+        "STL",
+        "3MF",
+        "DXF",
+        "PDF"
+      ],
+      "workflows": [
+        "part-design",
+        "assembly-design",
+        "drawing-release",
+        "bom-mto"
+      ]
+    },
+    {
+      "id": "bim",
+      "name": "BIM",
+      "status": "planned",
+      "formats": [
+        "IFC2x3",
+        "IFC4",
+        "IFC4.3",
+        "BCF",
+        "IDS",
+        "PDF",
+        "DWG"
+      ],
+      "workflows": [
+        "architectural-model",
+        "discipline-coordination",
+        "clash-review",
+        "quantity-takeoff",
+        "handover"
+      ]
+    },
+    {
+      "id": "revit",
+      "name": "Revit bridge",
+      "status": "adapter-required",
+      "formats": [
+        "IFC",
+        "BCF",
+        "RVT-via-Revit-API",
+        "RFA-via-Revit-API"
+      ],
+      "workflows": [
+        "family-mapping",
+        "parameter-mapping",
+        "roundtrip-diff",
+        "publish"
+      ]
+    },
+    {
+      "id": "plant",
+      "name": "Plant engineering",
+      "status": "planned",
+      "formats": [
+        "P&ID-graph",
+        "PCF",
+        "DWG-via-Plant3D",
+        "IFC",
+        "STEP",
+        "PDF",
+        "CSV"
+      ],
+      "workflows": [
+        "process-basis",
+        "pid-authoring",
+        "line-list",
+        "equipment-register",
+        "routing",
+        "isometrics",
+        "mto"
+      ]
+    },
+    {
+      "id": "electrical",
+      "name": "Electrical and instrumentation",
+      "status": "planned",
+      "formats": [
+        "DWG",
+        "DXF",
+        "CSV",
+        "XLSX",
+        "PDF",
+        "IFC-where-applicable"
+      ],
+      "workflows": [
+        "load-list",
+        "single-line",
+        "cable-schedule",
+        "loop-pack",
+        "commissioning"
+      ]
+    },
+    {
+      "id": "civil-structural",
+      "name": "Civil and structural",
+      "status": "planned",
+      "formats": [
+        "IFC",
+        "LandXML",
+        "DWG",
+        "DXF",
+        "STEP",
+        "PDF"
+      ],
+      "workflows": [
+        "survey-import",
+        "structural-model",
+        "analysis-handoff",
+        "coordination",
+        "drawings"
+      ]
+    },
+    {
+      "id": "thermoplastic",
+      "name": "Thermoplastic fabrication",
+      "status": "planned",
+      "formats": [
+        "STEP",
+        "DXF",
+        "SVG",
+        "PDF",
+        "CSV",
+        "NC-via-postprocessor"
+      ],
+      "workflows": [
+        "material-selection",
+        "sheet-layout",
+        "flat-pattern",
+        "nesting",
+        "cut",
+        "form",
+        "join",
+        "inspect",
+        "test",
+        "dossier"
+      ]
+    },
+    {
+      "id": "workshop",
+      "name": "Workshop and manufacturing",
+      "status": "planned",
+      "formats": [
+        "CSV",
+        "XLSX",
+        "PDF",
+        "QR",
+        "ERP-MRP-API"
+      ],
+      "workflows": [
+        "estimate",
+        "routing",
+        "traveler",
+        "material-issue",
+        "in-process-qc",
+        "final-qc",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "asset-lifecycle",
+      "name": "Facilities and asset lifecycle",
+      "status": "planned",
+      "formats": [
+        "IFC",
+        "COBie",
+        "CMMS-EAM-API",
+        "CSV",
+        "PDF"
+      ],
+      "workflows": [
+        "asset-handover",
+        "asset-validation",
+        "maintenance-plan",
+        "work-order",
+        "closeout"
+      ]
+    }
+  ],
+  "sharedServices": [
+    "project-revisions",
+    "requirements-traceability",
+    "materials-and-certificates",
+    "unit-system",
+    "coordinate-reference",
+    "geometry-validation",
+    "clash-and-rule-checks",
+    "bom-mto",
+    "drawing-transmittal",
+    "audit-log",
+    "approval-workflow",
+    "artifact-storage"
+  ],
+  "policy": {
+    "aiGeneratedStatus": "DRAFT_UNVERIFIED",
+    "humanApprovalRequiredFor": [
+      "structural-release",
+      "pressure-retaining-design",
+      "fire-life-safety",
+      "regulated-design",
+      "manufacturing-release"
+    ],
+    "nativeRvtRequiresRevitApiBridge": true,
+    "nativePlant3dRequiresSupportedAutodeskAdapter": true,
+    "ifcIsNotNativeRvt": true
+  }
+}
