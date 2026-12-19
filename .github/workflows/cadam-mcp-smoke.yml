@@ -5,6 +5,7 @@ on:
     branches: [cadam-ai-foundation]
     paths:
       - "packages/cadam-mcp/**"
+      - "packages/engineering-core/**"
       - "docs/engineering-platform/**"
       - ".github/workflows/cadam-mcp-smoke.yml"
   workflow_dispatch:
@@ -32,7 +33,7 @@ jobs:
           python -m json.tool docs/engineering-platform/capability-registry.json > /dev/null
           python -m json.tool docs/engineering-platform/thermoplastic-shop-traveler.template.json > /dev/null
 
-      - name: Install OpenSCAD
+      - name: Test and compile engineering core\n        working-directory: packages/engineering-core\n        run: |\n          npm install --no-audit --no-fund\n          npm test\n          npm run build\n\n      - name: Install OpenSCAD
         run: |
           sudo apt-get update
           sudo apt-get install --yes openscad
