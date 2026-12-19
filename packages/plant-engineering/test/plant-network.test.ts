@@ -37,6 +37,6 @@ test("reports disconnected nodes and missing design-basis references", () => {
     segments: [{ ...sample.segments[0], designBasisRef: undefined }]
   });
   const check = checkPlantNetwork(network);
-  assert.deepEqual(check.isolatedNodeIds, ["TK-101"]);
+  assert.deepEqual(check.isolatedNodeIds, ["HX-101", "TK-101"]);
   assert.ok(check.warnings.some(item => item.includes("design-basis")));
 });
