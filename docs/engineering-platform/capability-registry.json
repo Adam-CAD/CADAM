@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "product": "CADAM Engineering Workbench",
-  "status": "capability-plan",
+  "status": "active-foundation",
   "unitsDefault": "mm",
   "workbenches": [
     {
@@ -217,5 +217,51 @@
     "nativeRvtRequiresRevitApiBridge": true,
     "nativePlant3dRequiresSupportedAutodeskAdapter": true,
     "ifcIsNotNativeRvt": true
-  }
+  },
+  "implementedSlices": [
+    {
+      "package": "@cadam/engineering-core",
+      "capabilities": [
+        "multi-discipline project schema",
+        "engineering asset and revision schemas",
+        "issue and workflow schemas",
+        "workflow dependency and release-gate validation"
+      ],
+      "status": "implemented-foundation"
+    },
+    {
+      "package": "@cadam/bim-ifc",
+      "capabilities": [
+        "IFC STEP envelope and schema inventory",
+        "entity-type inventory",
+        "web-ifc parser adapter"
+      ],
+      "status": "implemented-adapter"
+    },
+    {
+      "package": "@cadam/plant-engineering",
+      "capabilities": [
+        "P&ID node and pipe-segment graph schema",
+        "tag uniqueness and endpoint validation",
+        "disconnected-node and design-basis warnings"
+      ],
+      "status": "implemented-foundation"
+    },
+    {
+      "package": "@cadam/fabrication-engineering",
+      "capabilities": [
+        "bend allowance using explicitly supplied qualified K-factor",
+        "controlled shop-job schema",
+        "evidence and release-gate checks"
+      ],
+      "status": "implemented-foundation"
+    },
+    {
+      "package": "packages/cadam-mcp",
+      "capabilities": [
+        "local OpenSCAD MCP tools and STL export"
+      ],
+      "status": "implemented-local"
+    }
+  ]
 }
