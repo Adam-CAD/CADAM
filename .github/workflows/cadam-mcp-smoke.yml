@@ -5,6 +5,7 @@ on:
     branches: [cadam-ai-foundation]
     paths:
       - "packages/cadam-mcp/**"
+      - "docs/engineering-platform/**"
       - ".github/workflows/cadam-mcp-smoke.yml"
   workflow_dispatch:
 
@@ -25,6 +26,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: packages/cadam-mcp/package.json
+
+      - name: Validate engineering capability and traveler JSON
+        run: |
+          python -m json.tool docs/engineering-platform/capability-registry.json > /dev/null
+          python -m json.tool docs/engineering-platform/thermoplastic-shop-traveler.template.json > /dev/null
 
       - name: Install OpenSCAD
         run: |
