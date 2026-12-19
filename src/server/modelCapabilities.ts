@@ -2,11 +2,12 @@
 // imports so the choices it makes for each model can be unit-tested with
 // node:test (see modelCapabilities.test.ts).
 
-export type ChatProvider = 'anthropic' | 'google' | 'openrouter';
+export type ChatProvider = 'anthropic' | 'google' | 'openai' | 'openrouter';
 
 export function providerFor(modelId: string): ChatProvider {
   if (modelId.startsWith('anthropic/')) return 'anthropic';
   if (modelId.startsWith('google/')) return 'google';
+  if (modelId.startsWith('openai/')) return 'openai';
   return 'openrouter';
 }
 
