@@ -6,6 +6,7 @@ on:
     paths:
       - "packages/cadam-mcp/**"
       - "packages/engineering-core/**"
+      - "packages/bim-ifc/**"
       - "docs/engineering-platform/**"
       - ".github/workflows/cadam-mcp-smoke.yml"
   workflow_dispatch:
@@ -35,6 +36,13 @@ jobs:
 
       - name: Test and compile engineering core
         working-directory: packages/engineering-core
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+
+      - name: Test and compile IFC adapter
+        working-directory: packages/bim-ifc
         run: |
           npm install --no-audit --no-fund
           npm test
