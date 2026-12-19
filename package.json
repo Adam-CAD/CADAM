@@ -104,7 +104,8 @@
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.160.1",
     "vaul": "^1.0.0",
-    "zod": "^3.23.8"
+    "zod": "^3.23.8",
+    "@ai-sdk/openai": "^3.0.150"
   },
   "overrides": {
     "fflate": "$fflate",
