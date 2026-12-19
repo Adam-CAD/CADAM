@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "1.0.0",
+  "documentType": "shop-traveler-template",
+  "status": "TEMPLATE_NOT_FOR_PRODUCTION",
+  "job": {
+    "jobId": "EXAMPLE-001",
+    "partNumber": "TP-ELBOW-001",
+    "revision": "A",
+    "quantity": 2,
+    "dueDate": null
+  },
+  "material": {
+    "family": "thermoplastic",
+    "grade": "REQUIRES_ENGINEERING_SELECTION",
+    "manufacturer": null,
+    "batchLot": null,
+    "certificateId": null,
+    "thicknessMm": null
+  },
+  "operations": [
+    {
+      "sequence": 10,
+      "name": "Material verification",
+      "workCentre": "Stores",
+      "instructionRef": null,
+      "holdPoint": true,
+      "records": [
+        "grade",
+        "batchLot",
+        "certificate",
+        "quantity"
+      ]
+    },
+    {
+      "sequence": 20,
+      "name": "Cut or machine",
+      "workCentre": "CNC or saw",
+      "instructionRef": null,
+      "holdPoint": false,
+      "records": [
+        "programRevision",
+        "tooling",
+        "dimensions"
+      ]
+    },
+    {
+      "sequence": 30,
+      "name": "Form and prepare",
+      "workCentre": "Fabrication",
+      "instructionRef": null,
+      "holdPoint": true,
+      "records": [
+        "processRecordIfApplicable",
+        "bendRadius",
+        "fitUp"
+      ]
+    },
+    {
+      "sequence": 40,
+      "name": "Join using approved procedure",
+      "workCentre": "Qualified joining station",
+      "instructionRef": "APPROVED_PROCEDURE_REQUIRED",
+      "holdPoint": true,
+      "records": [
+        "operatorQualification",
+        "equipmentId",
+        "calibration",
+        "procedureRevision",
+        "processRecord"
+      ]
+    },
+    {
+      "sequence": 50,
+      "name": "Final inspection and test",
+      "workCentre": "QC",
+      "instructionRef": "APPROVED_INSPECTION_TEST_PLAN_REQUIRED",
+      "holdPoint": true,
+      "records": [
+        "dimensions",
+        "visualInspection",
+        "testProcedure",
+        "instrumentCalibration",
+        "results",
+        "witness"
+      ]
+    },
+    {
+      "sequence": 60,
+      "name": "Dossier and release",
+      "workCentre": "QA",
+      "instructionRef": null,
+      "holdPoint": true,
+      "records": [
+        "asBuiltDrawing",
+        "materialCertificates",
+        "NCRDisposition",
+        "finalApproval"
+      ]
+    }
+  ],
+  "safetyNotice": "Template only. No joining setpoints, pressure limits, or acceptance criteria are prescribed. Populate only from approved project engineering documents and qualified procedures."
+}
