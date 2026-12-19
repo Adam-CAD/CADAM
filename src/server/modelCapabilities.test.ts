@@ -162,7 +162,7 @@ describe('providerFor', () => {
   it('routes by id prefix', () => {
     assert.equal(providerFor('anthropic/claude-opus-5.5'), 'anthropic');
     assert.equal(providerFor('google/gemini-4-hydrogen'), 'google');
-    assert.equal(providerFor('openai/gpt-6.2-sol'), 'openrouter');
+    assert.equal(providerFor('openai/gpt-6.2-sol'), 'openai');
     assert.equal(providerFor('x-ai/grok-4.7'), 'openrouter');
   });
 });
