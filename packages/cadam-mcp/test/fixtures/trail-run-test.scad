@@ -17,8 +17,7 @@ module rounded_plate(l, w, h, r) {
 }
 
 difference() {
-  translate([0, 0, thickness/2])
-    rounded_plate(length, width, thickness, corner_radius);
+  rounded_plate(length, width, thickness, corner_radius);
 
   translate([-length/2 + hole_offset, 0, thickness/2])
     cylinder(d = hole_diameter, h = thickness + 1, center = true);
