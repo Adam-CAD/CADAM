@@ -8,6 +8,7 @@ on:
       - "packages/engineering-core/**"
       - "packages/bim-ifc/**"
       - "packages/plant-engineering/**"
+      - "packages/fabrication-engineering/**"
       - "src/server/aiChat.ts"
       - "src/server/modelCapabilities.ts"
       - "src/server/modelCapabilities.test.ts"
@@ -62,6 +63,13 @@ jobs:
 
       - name: Test and compile plant engineering module
         working-directory: packages/plant-engineering
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+
+      - name: Test and compile fabrication engineering module
+        working-directory: packages/fabrication-engineering
         run: |
           npm install --no-audit --no-fund
           npm test
