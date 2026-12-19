@@ -1,0 +1,11 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
+FILE_NAME('minimal.ifc','2026-12-19T00:00:00',('CADAM'),('CADAM'),'CADAM','CADAM','');
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+#1=IFCPROJECT('0Yx$Qw0b90ABcdeF123456',$,'Demo Project',$,$,$,$,$,$);
+#2=IFCWALL('1Yx$Qw0b90ABcdeF123456',$,'Demo Wall',$,$,$,$,$,.NOTDEFINED.);
+ENDSEC;
+END-ISO-10303-21;
