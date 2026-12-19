@@ -1,5 +1,6 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { createOpenAI } from '@ai-sdk/openai';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { chatTools, type AppUIMessage, type AppTools } from '@shared/chatAi';
 import { cleanAssistantText, getParametricText } from '@shared/parametricParts';
@@ -457,12 +458,14 @@ type ChatProviders = {
   anthropic: () => AnthropicProvider;
   google: () => GoogleProvider;
   openrouter: () => ReturnType<typeof createOpenRouter>;
+  openai: () => ReturnType<typeof createOpenAI>;
 };
 
 function createChatProviders(): ChatProviders {
   let anthropic: AnthropicProvider | undefined;
   let google: GoogleProvider | undefined;
   let openrouter: ReturnType<typeof createOpenRouter> | undefined;
+  let openai: ReturnType<typeof createOpenAI> | undefined;
   return {
     anthropic: () => {
       if (!anthropic) {
@@ -486,6 +489,10 @@ function createChatProviders(): ChatProviders {
       });
       return openrouter;
     },
+    openai: () => {
+      openai ??= createOpenAI({ apiKey: requiredEnv('OPENAI_API_KEY') });
+      return openai;
+    },
   };
 }
 
@@ -493,9 +500,8 @@ function createChatProviders(): ChatProviders {
  * Map a `<provider>/<model>` ID to a configured LanguageModel + the
  * provider-specific options the AI SDK expects at the streamText boundary.
  *
- * Anthropic and Google are hit directly via their respective AI SDK providers.
- * Everything else (OpenAI, MoonshotAI, …) keeps going through OpenRouter so we
- * don't have to wire a dedicated provider per vendor.
+ * Anthropic, Google, and OpenAI are routed directly through provider adapters.
+ * Other catalog vendors continue to use OpenRouter as the compatibility gateway.
  */
 function buildChatModel(
   modelId: string,
@@ -505,6 +511,11 @@ function buildChatModel(
 ): { model: LanguageModel; providerOptions?: ProviderOptions } {
   const hasCappedThinkingBudget =
     thinking && thinkingBudget !== THINKING_BUDGET_TOKENS;
+
+  if (providerFor(modelId) === 'openai') {
+    const id = modelId.slice('openai/'.length);
+    return { model: providers.openai().chat(id) };
+  }
 
   if (providerFor(modelId) === 'openrouter') {
     return {
