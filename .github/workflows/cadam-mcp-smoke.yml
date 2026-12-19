@@ -8,6 +8,11 @@ on:
       - "packages/engineering-core/**"
       - "packages/bim-ifc/**"
       - "packages/plant-engineering/**"
+      - "src/server/aiChat.ts"
+      - "src/server/modelCapabilities.ts"
+      - "src/server/modelCapabilities.test.ts"
+      - "package.json"
+      - "package-lock.json"
       - "docs/engineering-platform/**"
       - ".github/workflows/cadam-mcp-smoke.yml"
   workflow_dispatch:
@@ -18,7 +23,7 @@ permissions:
 jobs:
   build-and-export:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -29,6 +34,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: packages/cadam-mcp/package.json
+
+      - name: Typecheck CADAM application and test model routing
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npx tsx --test src/server/modelCapabilities.test.ts
 
       - name: Validate engineering capability and traveler JSON
         run: |
