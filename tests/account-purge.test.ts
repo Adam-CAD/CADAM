@@ -9,6 +9,13 @@ const user = {
   email: 'Owner@example.invalid',
 };
 
+function rows(data: unknown[], total = data.length) {
+  const range = data.length ? `0-${data.length - 1}` : '*';
+  return Response.json(data, {
+    headers: { 'Content-Range': `${range}/${total}` },
+  });
+}
+
 function lookupClient(response: Response) {
   return createClient<Database>('http://127.0.0.1:54321', 'local-test-only', {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -30,7 +37,7 @@ function lookupClient(response: Response) {
 }
 
 test('purge looks up one address and preserves the stored billing email', async () => {
-  const client = lookupClient(Response.json([user]));
+  const client = lookupClient(rows([user]));
   assert.deepEqual(
     await findAuthUserByEmail(client, ' OWNER@example.invalid '),
     user,
@@ -38,25 +45,38 @@ test('purge looks up one address and preserves the stored billing email', async 
 });
 
 test('an empty lookup confirms the account is already absent', async () => {
-  const client = lookupClient(Response.json([]));
+  const client = lookupClient(rows([]));
   assert.equal(await findAuthUserByEmail(client, user.email), null);
+});
+
+test('an unconfirmed or truncated result cannot acknowledge a purge', async () => {
+  for (const response of [
+    Response.json([], { status: 404 }),
+    Response.json([]),
+    rows([user], 2),
+  ]) {
+    await assert.rejects(
+      findAuthUserByEmail(lookupClient(response), user.email),
+      /Invalid or ambiguous purge lookup/,
+    );
+  }
 });
 
 test('purge rejects ambiguous, malformed, mismatched and failed lookups', async () => {
   const other = { ...user, id: '00000000-0000-4000-8000-000000000002' };
-  for (const data of [
-    [user, other],
-    null,
-    [null],
-    [{ ...user, id: 'invalid' }],
-    [{ ...user, email: null }],
+  for (const response of [
+    rows([user, other]),
+    Response.json(null),
+    rows([null]),
+    rows([{ ...user, id: 'invalid' }]),
+    rows([{ ...user, email: null }]),
   ]) {
     await assert.rejects(
-      findAuthUserByEmail(lookupClient(Response.json(data)), user.email),
+      findAuthUserByEmail(lookupClient(response), user.email),
       /Invalid or ambiguous purge lookup/,
     );
   }
-  const mismatch = Response.json([{ ...user, email: 'other@example.invalid' }]);
+  const mismatch = rows([{ ...user, email: 'other@example.invalid' }]);
   await assert.rejects(
     findAuthUserByEmail(lookupClient(mismatch), user.email),
     /Expected a unique matching purge user/,
