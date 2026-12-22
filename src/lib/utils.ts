@@ -1,3 +1,4 @@
+import { DEFAULT_PARAMETRIC_MODEL } from '@shared/models';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { Parameter } from '@shared/types';
@@ -239,15 +240,24 @@ export const PARAMETRIC_MODELS: ModelConfig[] = [
   {
     id: 'google/gemini-4-carbon',
     name: 'Gemini 4 Carbon',
-    description: 'Latest Google model with excellent multi-modal capabilities',
+    description: 'Google model for complex reasoning across text and images',
     provider: 'Google',
     supportsTools: true,
     supportsThinking: true,
     supportsVision: true,
   },
   {
-    id: 'google/gemini-4-hydrogen',
-    name: 'Gemini 4 Hydrogen',
+    id: 'google/gemini-4-neon',
+    name: 'Gemini 4 Neon',
+    description: 'Google model for coding and multi-step engineering tasks',
+    provider: 'Google',
+    supportsTools: true,
+    supportsThinking: true,
+    supportsVision: true,
+  },
+  {
+    id: DEFAULT_PARAMETRIC_MODEL,
+    name: 'Gemini Helium',
     description: 'Fast, token-efficient Google model for everyday tasks',
     provider: 'Google',
     supportsTools: true,
@@ -264,8 +274,8 @@ export const PARAMETRIC_MODELS: ModelConfig[] = [
     supportsVision: true,
   },
   {
-    id: 'anthropic/claude-opus-5.5',
-    name: 'Claude Opus 5.5',
+    id: 'anthropic/claude-opus-5.6',
+    name: 'Claude Opus 5.6',
     description: 'Powerful Anthropic model for complex reasoning',
     provider: 'Anthropic',
     supportsTools: true,
@@ -273,8 +283,8 @@ export const PARAMETRIC_MODELS: ModelConfig[] = [
     supportsVision: true,
   },
   {
-    id: 'anthropic/claude-sonnet-5.5',
-    name: 'Claude Sonnet 5.5',
+    id: 'anthropic/claude-sonnet-5.6',
+    name: 'Claude Sonnet 5.6',
     description: 'Frontier Anthropic model balancing speed and reasoning',
     provider: 'Anthropic',
     supportsTools: true,
@@ -282,8 +292,8 @@ export const PARAMETRIC_MODELS: ModelConfig[] = [
     supportsVision: true,
   },
   {
-    id: 'openai/gpt-6.2-astra',
-    name: 'GPT-6.2 Astra',
+    id: 'openai/gpt-6.3-astra',
+    name: 'GPT-6.3 Astra',
     description:
       'OpenAI flagship model for long-horizon engineering and analysis',
     provider: 'OpenAI',
@@ -330,13 +340,22 @@ export const PARAMETRIC_MODELS: ModelConfig[] = [
     supportsVision: false,
   },
   {
-    id: 'z-ai/glm-5.3',
-    name: 'GLM 5.3',
-    description: 'Z.AI model with strong agentic coding and reasoning',
+    id: 'deepseek/deepseek-v4.1-flash-1214',
+    name: 'DeepSeek V4.1 Flash',
+    description: 'Fast DeepSeek model for coding and visual inspection',
+    provider: 'DeepSeek',
+    supportsTools: true,
+    supportsThinking: true,
+    supportsVision: true,
+  },
+  {
+    id: 'z-ai/glm-5.4',
+    name: 'GLM 5.4',
+    description: 'Z.AI model for coding and visual reasoning',
     provider: 'Z.AI',
     supportsTools: true,
     supportsThinking: true,
-    supportsVision: false,
+    supportsVision: true,
   },
   {
     id: 'z-ai/glm-5.3-flash',

@@ -81,16 +81,16 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
     cacheRead: 0.2,
     cacheWrite: 10,
   },
-  // Opus 5.5 and Sonnet 5.5 cache reads bill at 0.05x input ($0.20/M and
+  // Opus 5.6 and Sonnet 5.6 cache reads bill at 0.05x input ($0.20/M and
   // $0.10/M), not the 0.1x default; 5-min cache writes stay at the
   // standard 1.25x.
-  'anthropic/claude-opus-5.5': {
+  'anthropic/claude-opus-5.6': {
     input: 4,
     output: 20,
     cacheRead: 0.2,
     cacheWrite: 5,
   },
-  'anthropic/claude-sonnet-5.5': {
+  'anthropic/claude-sonnet-5.6': {
     input: 2,
     output: 10,
     cacheRead: 0.1,
@@ -103,15 +103,19 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
 
   // Google — cached content reads bill at 5% of input price; caching is
   // implicit only, with no cache-write surcharge.
-  // 4 Carbon rates are Google's introductory pricing through Nov 30,
-  // 2026; they double on Dec 1, 2026 (to 4 / 20 / 0.2).
   'google/gemini-4-carbon': {
-    input: 2,
-    output: 10,
-    cacheRead: 0.1,
-    cacheWrite: 2,
+    input: 4,
+    output: 20,
+    cacheRead: 0.2,
+    cacheWrite: 4,
   },
-  'google/gemini-4-hydrogen': {
+  'google/gemini-4-neon': {
+    input: 3,
+    output: 15,
+    cacheRead: 0.15,
+    cacheWrite: 3,
+  },
+  'google/gemini-helium': {
     input: 1.5,
     output: 7.5,
     cacheRead: 0.075,
@@ -119,9 +123,9 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
   },
 
   // OpenAI — prompt-cache reads at 5% of input, cache writes at 1.25x.
-  // GPT-6.2 Astra re-prices a request once its prompt passes 272k tokens:
+  // GPT-6.3 Astra re-prices a request once its prompt passes 272k tokens:
   // input and cached input double, output goes to $60/M.
-  'openai/gpt-6.2-astra': {
+  'openai/gpt-6.3-astra': {
     input: 8,
     output: 40,
     cacheRead: 0.4,
@@ -178,13 +182,18 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
     cacheWrite: 2,
   },
 
-  // DeepSeek — cached input reads at $0.003625/M (per OpenRouter); no
-  // cache-write surcharge.
+  // OpenRouter base rates, excluding time-of-day surcharges.
   'deepseek/deepseek-v4-pro-0813': {
-    input: 0.435,
-    output: 0.87,
-    cacheRead: 0.003625,
-    cacheWrite: 0.435,
+    input: 0.66,
+    output: 1.98,
+    cacheRead: 0.022,
+    cacheWrite: 0.66,
+  },
+  'deepseek/deepseek-v4.1-flash-1214': {
+    input: 0.15,
+    output: 0.6,
+    cacheRead: 0.003,
+    cacheWrite: 0.15,
   },
 
   // Qwen — retired from the picker, kept so persisted conversations that
@@ -194,10 +203,8 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
 
   // Z.AI — cached input reads at $0.26/M (per OpenRouter); no cache-write
   // surcharge.
-  'z-ai/glm-5.3': { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 1.4 },
-  // 5.3 Flash is billed at its undiscounted base rate: OpenRouter runs a
-  // limited-time 50% ZAI promo (0.075 / 0.25 / 0.015) through Sep 9, 2026,
-  // but it also routes to non-discounted endpoints at these full rates.
+  'z-ai/glm-5.4': { input: 1.4, output: 4.4, cacheRead: 0.26, cacheWrite: 1.4 },
+  // GLM 5.3 Flash uses Z.AI's own rates across third-party hosts.
   'z-ai/glm-5.3-flash': {
     input: 0.15,
     output: 0.5,
@@ -497,7 +504,7 @@ function createChatProviders(): ChatProviders {
  * Everything else (OpenAI, MoonshotAI, …) keeps going through OpenRouter so we
  * don't have to wire a dedicated provider per vendor.
  */
-function buildChatModel(
+export function buildChatModel(
   modelId: string,
   providers: ChatProviders,
   thinking: boolean,
@@ -577,7 +584,7 @@ function buildChatModel(
  * threshold against. A model without a `longContext` card, or a prompt
  * under the threshold, bills at the base card.
  */
-function priceFor(modelId: string, inputTokens = 0) {
+export function priceFor(modelId: string, inputTokens = 0) {
   const entry: ModelPrice = MODEL_PRICES[modelId] ?? FALLBACK_MODEL_PRICE;
   const tier =
     entry.longContext && inputTokens >= entry.longContext.minInputTokens
@@ -1043,7 +1050,7 @@ function parametricTools({
 
 function chatModel(conversation: ConversationAccess, model: Model) {
   if (conversation.type === 'creative') {
-    return 'anthropic/claude-sonnet-5.5';
+    return 'anthropic/claude-sonnet-5.6';
   }
   return normalizeModelId(model);
 }

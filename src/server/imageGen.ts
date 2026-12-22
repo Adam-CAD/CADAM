@@ -275,7 +275,7 @@ export const generateImageWithGeminiMultiTurn = async (
   conversationId: string,
   prompt: string,
   images: string[],
-): Promise<Buffer> => {
+): Promise<{ imageBytes: Buffer; contentType: 'image/png' | 'image/jpeg' }> => {
   assertImageReferences(images);
   debugLog('Generating image with Gemini Multi-Turn', {
     userId,
@@ -317,13 +317,11 @@ export const generateImageWithGeminiMultiTurn = async (
     };
   }
 
-  // Initialize chat with the Gemini 3 Pro Image model
   const chat = googleGenAI.chats.create({
-    model: 'gemini-3-pro-image',
+    model: 'gemini-nano-banana-3',
     config: {
       responseModalities: [Modality.TEXT, Modality.IMAGE],
-      // Note: Google Search grounding is built into gemini-3-pro-image
-      // and doesn't need to be explicitly enabled as a tool for image generation
+      imageConfig: { aspectRatio: '1:1', imageSize: '1K' },
     },
   });
 
@@ -340,31 +338,18 @@ export const generateImageWithGeminiMultiTurn = async (
     message: messageContent,
   });
 
-  if (
-    !response.candidates ||
-    !response.candidates[0] ||
-    !response.candidates[0].content ||
-    !response.candidates[0].content.parts
-  ) {
-    throw new Error('No result from Gemini Multi-Turn');
-  }
-
-  let generatedImageData: string | undefined;
-
-  for (const part of response.candidates[0].content.parts) {
-    if (part.text) {
-      debugLog('Gemini Text Response:', part.text);
-    } else if (part.inlineData) {
-      generatedImageData = part.inlineData.data;
+  // Exclude intermediate thought images. Preserve the final image's MIME
+  // type in storage so a later edit sends the same bytes and media type.
+  for (const part of [
+    ...(response.candidates?.[0]?.content?.parts ?? []),
+  ].reverse()) {
+    if (part.thought || !part.inlineData?.data) continue;
+    const { data, mimeType } = part.inlineData;
+    if (mimeType === 'image/png' || mimeType === 'image/jpeg') {
+      return { imageBytes: Buffer.from(data, 'base64'), contentType: mimeType };
     }
   }
-
-  if (!generatedImageData) {
-    throw new Error('No generated image data from Gemini Multi-Turn');
-  }
-
-  const imageBytes = Buffer.from(generatedImageData, 'base64');
-  return imageBytes;
+  throw new Error('No supported image returned by Nano Banana 3');
 };
 
 export const generateImageWithFalFlux = async (
@@ -376,24 +361,17 @@ export const generateImageWithFalFlux = async (
 ) => {
   assertImageReferences(images);
   ensureFalConfig();
-  // Extract all available images for visual context, similar to how OpenAI processes them
-  const contextImages: string[] = [];
-
-  if (images.length > 0) {
-    // Process images the same way OpenAI would, but collect them for Flux
-    await Promise.all(
-      images.map(async (image) => {
-        // First check if this image exists in storage
-        const { data: exists } = await supabaseClient.storage
-          .from('images')
-          .exists(`${userId}/${conversationId}/${image}`);
-
-        if (exists) {
-          contextImages.push(image);
-        }
-      }),
-    );
-  }
+  // FLUX.3.1 accepts up to ten ordered references. Keep fresh uploads first,
+  // even when Storage finishes checking the files in a different order.
+  const available = await Promise.all(
+    images.map(async (image) => {
+      const { data: exists } = await supabaseClient.storage
+        .from('images')
+        .exists(`${userId}/${conversationId}/${image}`);
+      return exists;
+    }),
+  );
+  const contextImages = images.filter((_, i) => available[i]).slice(0, 10);
 
   // Enhance the prompt with 3D instructions and context
   const enhancedPrompt =
@@ -420,32 +398,23 @@ export const generateImageWithFalFlux = async (
       .map((image) => reformatSignedUrl(image.signedUrl!));
   }
 
-  if (imageInputs.length > 0) {
-    const result = await fal.run('fal-ai/flux-pro/kontext/max/multi', {
-      input: {
-        prompt: enhancedPrompt,
-        image_urls: imageInputs,
-        safety_tolerance: '6',
-      },
-    });
+  const input = {
+    prompt: enhancedPrompt,
+    aspect_ratio: '1:1',
+    output_format: 'png',
+  } as const;
+  const result = imageInputs.length
+    ? await fal.run('blackforestlabs/flux-3.1/edit-image', {
+        input: { ...input, image_urls: imageInputs },
+      })
+    : await fal.run('blackforestlabs/flux-3.1/text-to-image', { input });
 
-    const imageUrl = result.data.images[0];
-    const response = await fetch(imageUrl.url);
-    const imageBytes = await response.arrayBuffer();
-    return Buffer.from(imageBytes);
-  } else {
-    const result = await fal.run('fal-ai/flux-pro/v1.1', {
-      input: {
-        prompt: enhancedPrompt,
-        safety_tolerance: '6',
-      },
-    });
-
-    const imageUrl = result.data.images[0];
-    const response = await fetch(imageUrl.url);
-    const imageBytes = await response.arrayBuffer();
-    return Buffer.from(imageBytes);
-  }
+  const imageUrl = result.data.images?.[0]?.url;
+  if (!imageUrl) throw new Error('No image returned by FLUX.3.1');
+  const response = await fetch(imageUrl);
+  if (!response.ok)
+    throw new Error(`FLUX image download failed: ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
 };
 
 /* DEPRECATED: Replaced by generateImageWithFalFlux

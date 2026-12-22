@@ -131,7 +131,7 @@ async function getPriorImageCallId(
 // Unified mesh-image generation. Every mesh mode goes through this helper:
 //   1. Primary: GPT Image via OpenAI Responses API (canonical per OpenAI
 //      docs, supports multi-turn via image_generation_call id)
-//   2. Fallback 1: Gemini 3 Pro Image (nano banana pro)
+//   2. Fallback 1: Nano Banana 3
 //   3. Fallback 2: Flux (fal-ai)
 //
 // Flux is also the sole provider for mesh previews (see submitPreviewJob),
@@ -208,7 +208,7 @@ async function generateMeshImage(
     conversationId,
   };
 
-  let provider: 'gpt-image' | 'nano-banana-pro' | 'flux';
+  let provider: 'gpt-image' | 'nano-banana-3' | 'flux';
   let result: {
     imageBytes: Buffer;
     imageCallId: string | null;
@@ -239,7 +239,7 @@ async function generateMeshImage(
       },
     });
     try {
-      const imageBytes = await generateImageWithGeminiMultiTurn(
+      const image = await generateImageWithGeminiMultiTurn(
         supabaseClient,
         getGoogleGenAI(),
         userId,
@@ -247,14 +247,13 @@ async function generateMeshImage(
         prompt,
         gptImageReferenceImages,
       );
-      // Gemini Multi-Turn returns png.
-      result = { imageBytes, imageCallId: null, contentType: 'image/png' };
-      provider = 'nano-banana-pro';
+      result = { ...image, imageCallId: null };
+      provider = 'nano-banana-3';
     } catch (geminiError) {
       logError(geminiError, {
         ...sentryContext,
         additionalContext: {
-          stage: 'nano_banana_pro_fallback',
+          stage: 'nano_banana_3_fallback',
           hasFreshUserImages,
           priorImageCallIdStatus,
           ...sentryStage,
@@ -288,7 +287,7 @@ async function generateMeshImage(
 
   // Diagnostic log — gated on DEBUG_LOGS. In prod, ground truth comes from:
   //   - images.image_generation_call_id (null = fallback ran, non-null = GPT Image)
-  //   - Sentry events tagged stage=gpt_image_2_fallback / nano_banana_pro_fallback
+  //   - Sentry events tagged stage=gpt_image_2_fallback / nano_banana_3_fallback
   //     / flux_fallback with full meshModel + subStage context
   // This line stays opt-in for live debugging without polluting prod logs.
   debugLog(
@@ -647,7 +646,7 @@ export async function handleMeshRequest(req: Request) {
       );
     }
 
-    // Skip Flux-based preview for quality model - use Gemini image instead (via createHunyuanPreview)
+    // Skip Flux-based preview for quality model - reuse its seed image (via createHunyuanPreview)
     if (model !== 'quality') {
       runBackgroundTask(
         submitPreviewJob(
@@ -849,7 +848,6 @@ async function submitMeshJob(
     } else if (text && text.trim() !== '') {
       // Generate images for standard and textureless models
       if (model === 'quality') {
-        // Use Gemini 3 Pro with fallback to Flux for quality model
         const { data: imageData, error: imageError } = await supabaseClient
           .from('images')
           .insert({
@@ -1037,7 +1035,7 @@ async function submitMeshJob(
     debugLog('model value:', model);
 
     if (model === 'ultra') {
-      debugLog('=== ENTERING ULTRA MODEL PATH (MESHY V7.1) ===');
+      debugLog('=== ENTERING ULTRA MODEL PATH (MESHY V7.5) ===');
 
       // Check if this is first generation or conversational edit by looking for COMPLETED meshes (not images)
       // This properly handles branching - a branch won't have completed meshes
@@ -1166,12 +1164,12 @@ async function submitMeshJob(
       // Topology: default to triangle (Meshy standard), but respect quad if requested
       const meshyTopology = meshTopology === 'quads' ? 'quad' : 'triangle';
 
-      // Polycount: default 30000, clamp between 200 and 300000 (Meshy v7.1 API limit)
+      // Polycount: default 30000, clamp between 200 and 300000 (Meshy v7.5 API limit)
       const safePolycount = polygonCount
         ? Math.max(200, Math.min(300000, polygonCount))
         : 30000;
 
-      debugLog('Submitting to Meshy v7.1', {
+      debugLog('Submitting to Meshy v7.5', {
         topology: meshyTopology,
         polycount: safePolycount,
       });
@@ -1187,7 +1185,7 @@ async function submitMeshJob(
       };
 
       const { request_id: requestId } = await fal.queue.submit(
-        'meshy/v7.1/image-to-3d',
+        'meshy/v7.5/image-to-3d',
         {
           input: meshyInput,
           webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
@@ -1202,12 +1200,12 @@ async function submitMeshJob(
         fileType,
       );
 
-      debugLog('Successfully submitted to Meshy v7.1');
+      debugLog('Successfully submitted to Meshy v7.5');
 
       // Create preview using the base image
       await createHunyuanPreview(
         baseImageUrl,
-        'ultra meshy v7.1',
+        'ultra meshy v7.5',
         userId,
         conversationId,
         meshId,
@@ -1223,26 +1221,28 @@ async function submitMeshJob(
       const imageUrl = imageInputs[0];
 
       // ========================================================================
-      // SAM 3D PIPELINE WITH MOONDREAM3 CAPTIONING
+      // SAM 3D PIPELINE WITH MOONDREAM NEXT CAPTIONING
       // Strategy:
-      // 1. Pre-fetch Moondream3 long caption and genericize it
+      // 1. Pre-fetch Moondream Next long caption and genericize it
       // 2. Try simple prompt "all the 3d models in the scene" first
       // 3. If low score, fallback to genericized caption
       // 4. If still no mask, use full-image box prompt as last resort
       // ========================================================================
 
-      // ---- Step 1: Caption image with Moondream3 (long only to save CPU) ----
+      // ---- Step 1: Caption image with Moondream Next ----
       let longCaption: string | null = null;
 
       try {
-        debugLog('Step 1: Captioning image with Moondream3 (long only)...');
+        debugLog('Step 1: Captioning image with Moondream Next...');
 
-        const longResult = await fal.subscribe(
-          'fal-ai/moondream3-preview/caption',
-          {
-            input: { length: 'long', image_url: imageUrl },
+        const longResult = await fal.subscribe('fal-ai/moondream-next', {
+          input: {
+            image_url: imageUrl,
+            task_type: 'caption',
+            prompt: 'Describe the main object and its visual details.',
+            max_tokens: 256,
           },
-        );
+        });
 
         const longData = longResult.data;
         if (longData && typeof longData === 'object' && 'output' in longData) {
@@ -1250,7 +1250,10 @@ async function submitMeshJob(
             typeof longData.output === 'string' ? longData.output : null;
         }
 
-        debugLog('Moondream3 caption:', longCaption?.substring(0, 100) + '...');
+        debugLog(
+          'Moondream Next caption:',
+          longCaption?.substring(0, 100) + '...',
+        );
 
         // Genericize the caption - replace character names with visual descriptions
         if (longCaption) {
@@ -1293,18 +1296,18 @@ Output:`;
           }
         }
       } catch (error) {
-        debugLog('Error getting Moondream3 caption:', error);
+        debugLog('Error getting Moondream Next caption:', error);
       }
 
-      // ---- Step 2: Try prompts with SAM-3/image ----
+      // ---- Step 2: Try prompts with SAM 3.1 ----
       let maskUrl: string | null = null;
       const MIN_MASK_SCORE = 0.25;
 
-      // Helper to try a prompt with SAM-3/image
+      // Helper to try a prompt with SAM 3.1
       const tryPrompt = async (name: string, prompt: string) => {
         try {
           debugLog(`Trying prompt "${name}":`, prompt);
-          const result = await fal.subscribe('fal-ai/sam-3/image', {
+          const result = await fal.subscribe('fal-ai/sam-3-1/image', {
             input: {
               image_url: imageUrl,
               prompt: prompt,
@@ -1389,7 +1392,7 @@ Output:`;
 
       if (maskUrl) {
         sam3dInput.mask_urls = [maskUrl];
-        debugLog('Using SAM-3/image mask for SAM 3D');
+        debugLog('Using SAM 3.1 mask for SAM 3D');
       } else {
         // Fallback: full-image box prompt (5% inset, assumes 1024x1024)
         // This guarantees segmentation when text prompts fail
@@ -1436,21 +1439,22 @@ Output:`;
         throw new Error('No valid image found for textureless mesh generation');
       }
 
-      // Submit to Tripo v2.5 with the generated image
-      // NOTE: H3.1 (newer model) currently returns downstream_service_error on
-      // textureless requests (Tripo-side 500). Reverted to v2.5 until fixed.
+      // H3.5 defaults to textured PBR. Turn both off for Textureless.
       const tripoInput = {
         image_url: imageInputs[0],
-        texture: 'no' as const,
-        orientation: 'default' as const,
-        // Cap face count for textureless generations at 50k
-        ...(polygonCount !== undefined
-          ? { face_limit: Math.min(polygonCount, TEXTURELESS_MAX_POLYGONS) }
-          : { face_limit: TEXTURELESS_MAX_POLYGONS }),
+        texture: false,
+        pbr: false,
+        face_limit: Math.max(
+          1000,
+          Math.min(
+            Math.round(polygonCount ?? TEXTURELESS_MAX_POLYGONS),
+            TEXTURELESS_MAX_POLYGONS,
+          ),
+        ),
       };
       try {
         const { request_id: requestId } = await fal.queue.submit(
-          'tripo3d/tripo/v2.5/image-to-3d',
+          'tripo3d/h3.5/image-to-3d',
           {
             input: tripoInput,
             webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
@@ -1465,10 +1469,10 @@ Output:`;
           fileType,
         );
         debugLog(
-          'Successfully submitted to Tripo v2.5 textureless with conversational context',
+          'Successfully submitted to Tripo H3.5 textureless with conversational context',
         );
       } catch (submitError) {
-        console.error('Tripo v2.5 submit failed:', {
+        console.error('Tripo H3.5 submit failed:', {
           message:
             submitError instanceof Error
               ? submitError.message
@@ -1626,7 +1630,7 @@ async function submitPreviewJob(
     const imageGuidance =
       'You are generating a fully textured and rendered 3D model. Output one centered 3D model or multiple centered objects, no text.  Plain white background (or an empty background which provides optimal contrast with the textures of the 3D model) , neutral lighting, and a soft shadow directly under the 3D model. Keep the entire object fully in-frame with 5–10% padding; no cropping. Make sure the description strongly impacts the form and shape of the 3D Model not just the surface texture';
 
-    // If text exists, we generate an image from 4o then use that image to generate a mesh
+    // If text exists, we generate an image with FLUX then use that image to generate a mesh
     if (text && text.trim() !== '') {
       const newPrompt =
         allImages.length > 0
@@ -1695,14 +1699,9 @@ async function submitPreviewJob(
       throw new Error('No valid images for 3D generation');
     }
 
-    const { request_id: requestId } = await fal.queue.submit(
-      'fal-ai/hunyuan3d/v2/mini/turbo',
-      {
-        input: {
-          input_image_url: imageInputs[0],
-        },
-        webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
-      },
+    const { request_id: requestId } = await submitHunyuanPreview(
+      imageInputs[0],
+      appBaseUrl,
     );
     await recordFalJob(
       supabaseClient,
@@ -1733,7 +1732,15 @@ async function submitPreviewJob(
   // Don't need to send update to channel because it's not a mesh we care about
 }
 
-// Helper function to create GLB preview using Hunyuan3D Mini Turbo
+// Both the early preview and the final seed preview need a geometry-only GLB.
+function submitHunyuanPreview(imageUrl: string, appBaseUrl: string) {
+  return fal.queue.submit('fal-ai/hunyuan-3d/v3.1/rapid/image-to-3d', {
+    input: { input_image_url: imageUrl, enable_geometry: true },
+    webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
+  });
+}
+
+// Helper function to create GLB preview using Hunyuan3D 3.1 Rapid
 async function createHunyuanPreview(
   imageUrl: string,
   description: string,
@@ -1763,15 +1770,10 @@ async function createHunyuanPreview(
 
     if (previewData) {
       previewId = previewData.id;
-      // Hunyuan3D Mini Turbo for fast preview generation
-      const { request_id: requestId } = await fal.queue.submit(
-        'fal-ai/hunyuan3d/v2/mini/turbo',
-        {
-          input: {
-            input_image_url: imageUrl,
-          },
-          webhookUrl: `${appBaseUrl}/cadam/api/fal-webhook`,
-        },
+      // Hunyuan3D 3.1 Rapid for fast preview generation
+      const { request_id: requestId } = await submitHunyuanPreview(
+        imageUrl,
+        appBaseUrl,
       );
       await recordFalJob(
         supabaseClient,
@@ -1781,7 +1783,7 @@ async function createHunyuanPreview(
         conversationId,
         'glb',
       );
-      debugLog(`Successfully submitted ${description} to Hunyuan3D Mini Turbo`);
+      debugLog(`Successfully submitted ${description} to Hunyuan3D 3.1 Rapid`);
     }
   } catch (error) {
     if (previewId)
