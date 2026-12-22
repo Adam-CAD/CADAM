@@ -125,17 +125,30 @@ export async function findAuthUserByEmail(
   const normalized = email.trim().toLowerCase();
   if (!normalized) throw new Error('Purge email is required');
 
-  const { data, count, error } = await supabase.rpc(
+  const { data, count, error, status } = await supabase.rpc(
     'find_purge_user_by_email',
     { p_email: normalized },
     { count: 'exact' },
   );
-  if (error) throw new Error('Failed to look up purge user');
+  if (error) {
+    // Database error messages and details can contain the requested email.
+    const code = /^(PGRST\d{3}|[A-Z0-9]{5})$/.test(error.code)
+      ? error.code
+      : 'unknown';
+    throw new Error(`Purge lookup failed (HTTP ${status}, code ${code})`);
+  }
 
   const result = purgeLookup.safeParse(data);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    if (issue.code === 'too_big') throw new Error('Ambiguous purge lookup');
+    throw new Error(`Malformed purge lookup (${issue.code})`);
+  }
   // postgrest-js converts some 404s into empty arrays without a row count.
-  if (!result.success || count !== result.data.length) {
-    throw new Error('Invalid or ambiguous purge lookup');
+  if (count !== result.data.length) {
+    throw new Error(
+      `Purge lookup count mismatch (count ${count}, rows ${result.data.length})`,
+    );
   }
   const [user] = result.data;
   if (!user) return null;
