@@ -12,6 +12,10 @@ CREATE TEMP TABLE fixture AS SELECT gen_random_uuid() AS owner, gen_random_uuid(
 GRANT SELECT ON fixture TO anon, authenticated, service_role;
 INSERT INTO auth.users (id,email) SELECT owner, 'owner@example.invalid' FROM fixture
     UNION ALL SELECT other, 'other@example.invalid' FROM fixture;
+INSERT INTO auth.users (id,email) VALUES
+    (gen_random_uuid(), 'duplicate@example.invalid'),
+    (gen_random_uuid(), ' DUPLICATE@example.invalid '),
+    (gen_random_uuid(), 'Duplicate@example.invalid');
 INSERT INTO public.conversations (id,user_id,title,privacy) SELECT chat, owner, 'Example', 'public' FROM fixture;
 INSERT INTO public.conversations (id,user_id,title,privacy) SELECT other_chat, other, 'Second example', 'private' FROM fixture;
 INSERT INTO public.messages (conversation_id,role,parts)
@@ -21,6 +25,13 @@ SELECT pg_temp.expect((SELECT count(*) FROM pg_policies WHERE tablename IN ('con
     AND policyname = 'Direct reads require ownership' AND permissive = 'RESTRICTIVE') = 2, 'older permissive rules cannot broaden direct reads');
 
 SET LOCAL ROLE service_role;
+SELECT pg_temp.expect((SELECT count(*) = 1 AND bool_and(id = fixture.owner AND email = 'owner@example.invalid')
+    FROM public.find_purge_user_by_email('  OWNER@example.invalid ') CROSS JOIN fixture),
+    'purge lookup returns only the normalized exact match');
+SELECT pg_temp.expect(NOT EXISTS (SELECT 1 FROM public.find_purge_user_by_email('own_r@example.invalid')),
+    'purge lookup treats wildcard characters literally');
+SELECT pg_temp.expect((SELECT count(*) = 2 FROM public.find_purge_user_by_email('duplicate@example.invalid')),
+    'purge lookup exposes ambiguity and stops at two matches');
 INSERT INTO public.images(user_id,conversation_id) SELECT owner, chat FROM fixture;
 SELECT pg_temp.expect((SELECT count(*) FROM pg_constraint
     WHERE contype='f' AND conname IN ('images_conversation_id_fkey', 'meshes_conversation_id_fkey',
@@ -29,6 +40,8 @@ SELECT pg_temp.expect((SELECT count(*) FROM pg_constraint
 RESET ROLE;
 
 SET LOCAL ROLE anon;
+SELECT pg_temp.expect(NOT has_function_privilege('public.find_purge_user_by_email(text)', 'EXECUTE'),
+    'anonymous users cannot run purge lookups');
 SELECT pg_temp.expect(NOT EXISTS (SELECT 1 FROM public.conversations c, fixture f WHERE c.id = f.chat)
     AND NOT EXISTS (SELECT 1 FROM public.messages m, fixture f WHERE m.conversation_id = f.chat)
     AND NOT EXISTS (SELECT 1 FROM public.images i, fixture f WHERE i.conversation_id = f.chat),
@@ -37,6 +50,8 @@ RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub', other::text, true) FROM fixture;
 SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect(NOT has_function_privilege('public.find_purge_user_by_email(text)', 'EXECUTE'),
+    'signed-in users cannot run purge lookups');
 SELECT pg_temp.expect(NOT EXISTS (SELECT 1 FROM public.conversations c, fixture f WHERE c.id = f.chat)
     AND NOT EXISTS (SELECT 1 FROM public.messages m, fixture f WHERE m.conversation_id = f.chat)
     AND NOT EXISTS (SELECT 1 FROM public.images i, fixture f WHERE i.conversation_id = f.chat),
