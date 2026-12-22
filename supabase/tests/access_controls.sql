@@ -13,6 +13,7 @@ GRANT SELECT ON fixture TO anon, authenticated, service_role;
 INSERT INTO auth.users (id,email) SELECT owner, 'owner@example.invalid' FROM fixture
     UNION ALL SELECT other, 'other@example.invalid' FROM fixture;
 INSERT INTO auth.users (id,email) VALUES
+    (gen_random_uuid(), E'\tPadded@example.invalid\n'),
     (gen_random_uuid(), 'duplicate@example.invalid'),
     (gen_random_uuid(), ' DUPLICATE@example.invalid '),
     (gen_random_uuid(), 'Duplicate@example.invalid');
@@ -28,6 +29,9 @@ SET LOCAL ROLE service_role;
 SELECT pg_temp.expect((SELECT count(*) = 1 AND bool_and(id = fixture.owner AND email = 'owner@example.invalid')
     FROM public.find_purge_user_by_email('  OWNER@example.invalid ') CROSS JOIN fixture),
     'purge lookup returns only the normalized exact match');
+SELECT pg_temp.expect((SELECT count(*) = 1 AND bool_and(email = E'\tPadded@example.invalid\n')
+    FROM public.find_purge_user_by_email(U&'\00A0padded@example.invalid\FEFF')),
+    'purge lookup trims the same whitespace as the handler and preserves the stored address');
 SELECT pg_temp.expect(NOT EXISTS (SELECT 1 FROM public.find_purge_user_by_email('own_r@example.invalid')),
     'purge lookup treats wildcard characters literally');
 SELECT pg_temp.expect((SELECT count(*) = 2 FROM public.find_purge_user_by_email('duplicate@example.invalid')),
