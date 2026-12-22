@@ -1,4 +1,4 @@
-import { requiredEnv } from './env';
+import { env, requiredEnv } from './env';
 
 type AnthropicContent =
   | string
@@ -54,23 +54,30 @@ export async function createAnthropicText({
   content: AnthropicContent;
   maxTokens: number;
 }): Promise<string> {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': requiredEnv('ANTHROPIC_API_KEY'),
-      'anthropic-version': '2023-06-01',
+  // When ANTHROPIC_BASE_URL points at a local server (e.g. vLLM), only the
+  // locally served model exists there, so honor ANTHROPIC_HELPER_MODEL.
+  const baseURL = env('ANTHROPIC_BASE_URL').trim().replace(/\/+$/, '');
+  const localModel = env('ANTHROPIC_HELPER_MODEL').trim();
+  const response = await fetch(
+    `${baseURL || 'https://api.anthropic.com'}/v1/messages`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': requiredEnv('ANTHROPIC_API_KEY'),
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: baseURL && localModel ? localModel : model,
+        max_tokens: maxTokens,
+        // Claude 5 models think by default, and thinking counts toward
+        // max_tokens; callers here cap it for short text-only replies.
+        thinking: { type: 'disabled' },
+        system,
+        messages: [{ role: 'user', content }],
+      }),
     },
-    body: JSON.stringify({
-      model,
-      max_tokens: maxTokens,
-      // Claude 5 models think by default, and thinking counts toward
-      // max_tokens; callers here cap it for short text-only replies.
-      thinking: { type: 'disabled' },
-      system,
-      messages: [{ role: 'user', content }],
-    }),
-  });
+  );
   if (!response.ok) {
     throw new Error(`anthropic ${response.status}: ${await response.text()}`);
   }
