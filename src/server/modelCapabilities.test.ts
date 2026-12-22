@@ -50,7 +50,7 @@ describe('supportsForcedToolChoice', () => {
       'anthropic/claude-sonnet-4.5',
       'openai/gpt-6.2-sol',
       'x-ai/grok-4.7',
-      'google/gemini-4-hydrogen',
+      'google/gemini-helium',
     ]) {
       assert.equal(supportsForcedToolChoice(id), true, id);
     }
@@ -58,12 +58,14 @@ describe('supportsForcedToolChoice', () => {
 });
 
 describe('buildStepToolChoice', () => {
-  it('sends neither a forced tool choice nor disabled thinking to Opus/Sonnet 5.5', () => {
+  it('sends neither a forced tool choice nor disabled thinking to Opus/Sonnet 5.5+', () => {
     for (const id of [
       'anthropic/claude-opus-5.5',
       'anthropic/claude-opus-5-5',
       'anthropic/claude-sonnet-5.5',
       'anthropic/claude-sonnet-5-5',
+      'anthropic/claude-opus-5.6',
+      'anthropic/claude-sonnet-5.6',
     ]) {
       assert.deepEqual(
         buildStep(id),
@@ -92,7 +94,7 @@ describe('buildStepToolChoice', () => {
     for (const id of [
       'openai/gpt-6.2-sol',
       'x-ai/grok-4.7',
-      'google/gemini-4-hydrogen',
+      'google/gemini-helium',
     ]) {
       for (const thinking of [false, true]) {
         assert.deepEqual(
@@ -106,12 +108,16 @@ describe('buildStepToolChoice', () => {
 });
 
 describe('enforcesThinkingHistory', () => {
-  it('matches Fable/Mythos from 5.2 up in dotted and dashed ids', () => {
+  it('matches Fable/Mythos 5.2+ and Opus/Sonnet 5.6+ in dotted and dashed ids', () => {
     for (const id of [
       'anthropic/claude-fable-5.2',
       'claude-fable-5-2',
       'claude-mythos-5-2',
       'anthropic/claude-fable-5.3',
+      'anthropic/claude-opus-5.6',
+      'claude-opus-5-6',
+      'anthropic/claude-sonnet-5.6',
+      'claude-sonnet-5-6',
     ]) {
       assert.equal(enforcesThinkingHistory(id), true, id);
     }
@@ -161,7 +167,7 @@ describe('usesAdaptiveAnthropicThinking', () => {
 describe('providerFor', () => {
   it('routes by id prefix', () => {
     assert.equal(providerFor('anthropic/claude-opus-5.5'), 'anthropic');
-    assert.equal(providerFor('google/gemini-4-hydrogen'), 'google');
+    assert.equal(providerFor('google/gemini-helium'), 'google');
     assert.equal(providerFor('openai/gpt-6.2-sol'), 'openrouter');
     assert.equal(providerFor('x-ai/grok-4.7'), 'openrouter');
   });

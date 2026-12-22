@@ -66,14 +66,17 @@ export function supportsForcedToolChoice(modelId: string): boolean {
 /**
  * Whether the API rejects (400) a replayed thinking block once the system
  * prompt, tools, or earlier messages differ from when it was produced.
- * Fable/Mythos enforce this on every account from 5.2 up. Stored branches are
+ * Fable/Mythos 5.2+ and Opus/Sonnet 5.6+ enforce this. Stored branches are
  * not byte-stable (assistant text is trimmed or dropped on persist, and
  * inspection images can go missing), so these models need the API to drop
  * stale blocks instead of failing the turn.
  */
 export function enforcesThinkingHistory(modelId: string): boolean {
-  const match = /^claude-(?:fable|mythos)-5-(\d+)/.exec(bareModelId(modelId));
-  return match ? Number(match[1]) >= 2 : false;
+  const id = bareModelId(modelId);
+  const match = /^claude-(fable|mythos|opus|sonnet)-5-(\d+)/.exec(id);
+  if (!match) return false;
+  const minVersion = match[1] === 'opus' || match[1] === 'sonnet' ? 6 : 2;
+  return Number(match[2]) >= minVersion;
 }
 
 /**

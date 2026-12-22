@@ -1,12 +1,14 @@
 import { strict as assert } from 'node:assert';
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { afterEach, mock, test } from 'node:test';
+import { GoogleGenAI } from '@google/genai';
 import { zipSync } from 'fflate';
 import { handleFalWebhookRequest } from '../src/server/falWebhook';
 import { handleMeshRequest, recordFalJob } from '../src/server/mesh';
 import {
   assertImageReferences,
   generateImageWithFalFlux,
+  generateImageWithGeminiMultiTurn,
 } from '../src/server/imageGen';
 import { getServiceRoleSupabaseClient } from '../src/server/supabaseClient';
 import {
@@ -257,6 +259,11 @@ test('FBX requests keep the delivered file type when only GLB is available', asy
   );
   const both = { ...payload, model_fbx: { url: fbxUrl } };
   assert.equal((await fetchFalModel(both, 'fbx')).fileType, 'fbx');
+  const formats = {
+    model_urls: { fbx: { url: fbxUrl }, glb: { url: modelUrl } },
+  };
+  assert.equal((await fetchFalModel(formats, 'fbx')).fileType, 'fbx');
+  assert.equal((await fetchFalModel(formats, 'glb')).fileType, 'glb');
   assert.equal((await fetchFalModel(payload, 'fbx')).fileType, 'glb');
 });
 
@@ -448,4 +455,45 @@ test('unknown provider job waits for submission correlation and performs no mode
     (await handleFalWebhookRequest(localDelivery(randomUUID()))).status,
     503,
   );
+});
+
+test('Nano Banana 3 keeps the final image MIME type and skips thought images', async () => {
+  mock.method(
+    globalThis,
+    'fetch',
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = new Request(input, init);
+      assert.ok(
+        req.url.includes('/models/gemini-nano-banana-3:generateContent'),
+      );
+      const body = await req.json();
+      assert.equal(body.generationConfig.imageConfig.aspectRatio, '1:1');
+      return Response.json({
+        candidates: [
+          {
+            content: {
+              role: 'model',
+              parts: [
+                { inlineData: { mimeType: 'image/jpeg', data: 'YQ==' } },
+                {
+                  thought: true,
+                  inlineData: { mimeType: 'image/png', data: 'Yg==' },
+                },
+              ],
+            },
+          },
+        ],
+      });
+    },
+  );
+  const image = await generateImageWithGeminiMultiTurn(
+    getServiceRoleSupabaseClient(),
+    new GoogleGenAI({ apiKey: 'fixture' }),
+    'user',
+    'conversation',
+    'cube',
+    [],
+  );
+  assert.equal(image.contentType, 'image/jpeg');
+  assert.deepEqual(image.imageBytes, Buffer.from('a'));
 });
