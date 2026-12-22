@@ -57,15 +57,18 @@ test('an unconfirmed or truncated result cannot acknowledge a purge', async () =
   ]) {
     await assert.rejects(
       findAuthUserByEmail(lookupClient(response), user.email),
-      /Invalid or ambiguous purge lookup/,
+      /Purge lookup count mismatch/,
     );
   }
 });
 
-test('purge rejects ambiguous, malformed, mismatched and failed lookups', async () => {
+test('purge rejects ambiguous, malformed and mismatched lookups', async () => {
   const other = { ...user, id: '00000000-0000-4000-8000-000000000002' };
+  await assert.rejects(
+    findAuthUserByEmail(lookupClient(rows([user, other])), user.email),
+    /Ambiguous purge lookup/,
+  );
   for (const response of [
-    rows([user, other]),
     Response.json(null),
     rows([null]),
     rows([{ ...user, id: 'invalid' }]),
@@ -73,7 +76,7 @@ test('purge rejects ambiguous, malformed, mismatched and failed lookups', async 
   ]) {
     await assert.rejects(
       findAuthUserByEmail(lookupClient(response), user.email),
-      /Invalid or ambiguous purge lookup/,
+      /Malformed purge lookup/,
     );
   }
   const mismatch = rows([{ ...user, email: 'other@example.invalid' }]);
@@ -81,9 +84,18 @@ test('purge rejects ambiguous, malformed, mismatched and failed lookups', async 
     findAuthUserByEmail(lookupClient(mismatch), user.email),
     /Expected a unique matching purge user/,
   );
-  const denied = Response.json({ message: 'denied' }, { status: 403 });
-  await assert.rejects(
-    findAuthUserByEmail(lookupClient(denied), user.email),
-    /Failed to look up purge user/,
-  );
+});
+
+test('RPC failures identify the cause without exposing the email', async () => {
+  for (const { status, code, expected } of [
+    { status: 403, code: '42501', expected: '42501' },
+    { status: 404, code: 'PGRST202', expected: 'PGRST202' },
+    { status: 500, code: user.email, expected: 'unknown' },
+  ]) {
+    const failure = Response.json({ message: user.email, code }, { status });
+    await assert.rejects(
+      findAuthUserByEmail(lookupClient(failure), user.email),
+      { message: `Purge lookup failed (HTTP ${status}, code ${expected})` },
+    );
+  }
 });
