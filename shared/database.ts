@@ -370,6 +370,13 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      find_purge_user_by_email: {
+        Args: { p_email: string };
+        Returns: {
+          email: string;
+          id: string;
+        }[];
+      };
       set_conversation_suggestions: {
         Args: { p_conversation_id: string; p_suggestions: Json };
         Returns: undefined;

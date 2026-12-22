@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { billing, BillingClientError } from '@/server/billingClient';
 import { isRecord } from '@/server/api';
 import {
@@ -112,35 +113,31 @@ export async function teardownUser(
   runBackgroundTask(deleteUserStorageItems(supabase, user.id));
 }
 
-/**
- * Look up a Supabase auth user by email (case-insensitive, trimmed). Returns
- * null when no user matches. Uses the admin `listUsers` pagination because the
- * installed auth-js does not expose a direct get-by-email admin method.
- */
+const purgeLookup = z
+  .array(z.object({ id: z.string().uuid(), email: z.string() }))
+  .max(1);
+
+/** Only a successful, empty lookup can acknowledge an already absent user. */
 export async function findAuthUserByEmail(
   supabase: SupabaseClient,
   email: string,
 ): Promise<{ id: string; email: string } | null> {
   const normalized = email.trim().toLowerCase();
-  if (!normalized) return null;
+  if (!normalized) throw new Error('Purge email is required');
 
-  const perPage = 1000;
-  for (let page = 1; ; page += 1) {
-    const { data, error } = await supabase.auth.admin.listUsers({
-      page,
-      perPage,
-    });
-    if (error) {
-      throw new Error(`Failed to list auth users: ${error.message}`);
-    }
-    for (const candidate of data.users) {
-      if (candidate.email?.trim().toLowerCase() === normalized) {
-        return { id: candidate.id, email: candidate.email };
-      }
-    }
-    if (data.users.length < perPage) break;
+  const { data, error } = await supabase.rpc('find_purge_user_by_email', {
+    p_email: normalized,
+  });
+  if (error) throw new Error('Failed to look up purge user');
+
+  const result = purgeLookup.safeParse(data);
+  if (!result.success) throw new Error('Invalid or ambiguous purge lookup');
+  const [user] = result.data;
+  if (!user) return null;
+  if (user.email.trim().toLowerCase() !== normalized) {
+    throw new Error('Expected a unique matching purge user');
   }
-  return null;
+  return user;
 }
 
 export { getServiceRoleSupabaseClient };
